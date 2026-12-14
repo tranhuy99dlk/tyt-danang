@@ -36,14 +36,13 @@ from shapely.ops import linemerge, polygonize, unary_union  # ghép đường, t
 import sys  # danh sách thư mục Python tìm module
 from pathlib import Path  # làm việc với đường dẫn
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "chung"))  # thêm scripts/chung/ để import được common.py, hinh_hoc.py
-from common import (bang, RAW, REF, BRONZE, BBOX, BASE_YEAR, CRS_M, DISTRICTS, SPEED_KMH,  # tham số dùng chung
+from common import (bang, RAW, REF, BRONZE, BBOX, BBOX1K, BASE_YEAR, CRS_M, DISTRICTS, SPEED_KMH,  # tham số dùng chung
                     get_logger, register, save_csv, today_utc, norm_name, bronze_moi_nhat)  # hàm tiện ích
 
 S = "1c_tra_cuu_khong_gian"  # tên bước
 log = get_logger(S)  # bộ ghi log
 NGAY = today_utc()  # ngày nạp
 DICH = BRONZE / "source_system=tra_cuu_khong_gian" / f"ingestion_date={NGAY}"  # thư mục Bronze đích
-BBOX1K = (BBOX[0] - .02, BBOX[1] - .02, BBOX[2] + .02, BBOX[3] + .02)  # hộp bao nới rộng cho lưới 1 km (giống 1b)
 to_m = Transformer.from_crs("EPSG:4326", CRS_M, always_xy=True)  # bộ đổi toạ độ kinh/vĩ độ -> mét UTM 49N
 
 

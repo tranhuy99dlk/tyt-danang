@@ -58,6 +58,7 @@ def bang(ten: str) -> Path:  # đường dẫn đầy đủ của một bảng k
 
 # ============================== 2. THAM SỐ PHÂN TÍCH (GIẢ ĐỊNH) ==============================
 BBOX = (107.78, 15.88, 108.36, 16.24)  # hộp bao Đà Nẵng cũ (Tây, Nam, Đông, Bắc), có vùng đệm; ranh giới thật 107,82–108,34°Đ, 15,92–16,23°B
+BBOX1K = (BBOX[0] - .02, BBOX[1] - .02, BBOX[2] + .02, BBOX[3] + .02)  # hộp bao nới rộng 0,02° cho lưới 1 km (ô ở rìa không bị cắt), dùng ở 1b và 1c
 CRS_M = "EPSG:32649"  # hệ toạ độ phẳng UTM múi 49 Bắc (đơn vị mét) để đo khoảng cách; Đà Nẵng nằm chủ yếu ở múi 49 (từ 108°Đ)
 BASE_YEAR = 2024  # năm hiện trạng = năm cuối trước khi sắp xếp đơn vị hành chính 01/01/2025
 YEARS = list(range(2015, 2025))  # 10 mốc năm phân tích 2015, 2016, ..., 2024
@@ -66,6 +67,11 @@ FORECAST_YEAR = 2030  # năm đích của dự báo (bước 08); KHÔNG thuộc
 THRESH_KM = [2.0, 3.0, 5.0]  # các ngưỡng khoảng cách để xem độ nhạy (A1)
 MAIN_KM = 3.0  # ngưỡng KPI chính 3 km (giả định A1 do nhóm chốt)
 WHITE_KM = 5.0  # "vùng trắng": cách trạm gần nhất trên 5 km
+MAIN_M = MAIN_KM * 1000  # ngưỡng chính đổi ra mét (khoảng cách trong pipeline tính bằng mét)
+WHITE_M = WHITE_KM * 1000  # ngưỡng vùng trắng đổi ra mét
+NHOM_PHUONG = "Phường"  # nhóm địa bàn 1: phường (A7)
+NHOM_DONG_BANG = "Xã đồng bằng/ven đô"  # nhóm địa bàn 2: xã không thuộc miền núi (A7)
+NHOM_MIEN_NUI = "Xã miền núi (địa hình)"  # nhóm địa bàn 3: xã miền núi theo địa hình (A7)
 TIME_MIN = 15.0  # ngưỡng thời gian 15 phút xe máy (A6)
 TIME_LOM_MIN = 20.0  # ngưỡng "vùng lõm" 20 phút xe máy theo thiết kế (giả định mới A18)
 AGE60_BANDS = [60, 65, 70, 75, 80, 85, 90]  # 7 nhóm tuổi của WorldPop cộng lại thành dân 60+ (A3)
@@ -168,6 +174,10 @@ def norm_name(s) -> str:  # chuẩn hoá tên xã/phường để so khớp: ch�
     s = _PREFIX.sub("", s)  # bỏ tiền tố "phường", "xã"...
     s = re.sub(r"\b([123])$", lambda m: _ROMAN[m.group(1)], s)  # "hải châu 1" -> "hải châu i"
     return s.strip()  # bỏ khoảng trắng thừa và trả kết quả
+
+
+def ty_le_pct(trong_so, dieu_kien) -> float:  # % trọng số (thường là số dân) thoả điều kiện, ví dụ ty_le_pct(dan, kc <= 3000)
+    return 100 * trong_so[dieu_kien].sum() / trong_so.sum()  # tổng trọng số thoả điều kiện / tổng trọng số x 100
 
 
 def wquantile(values, weights, q: float) -> float:  # phân vị có trọng số: giá trị nhỏ nhất mà luỹ kế trọng số >= q

@@ -311,6 +311,102 @@ Tầng Silver trên HDFS giảm từ 79,9 MB (`logs/hdfs_yarn_cli_sau_20261126T1
  Ngoài hai bảng mới và hai bảng chỉ đổi thứ tự dòng hoặc thời gian đo, mọi bảng CSV kết quả
 **giống từng byte** với trước khi tái cấu trúc (so bằng SHA-256).
 
+### 5.4 Tối ưu quy trình vận hành và mã nguồn (14/12/2026)
+
+**Mục tiêu đợt này:**
+- Người mới học code đọc và vận hành được dự án.
+- Việc kiểm tra trước khi dùng số không phải làm tay.
+- **Kết quả không đổi.**
+
+Đợt này không nhằm tăng tốc. Một vòng chạy mất khoảng một phút, không phải điểm nghẽn (đánh giá của nhóm).
+Mọi số đo của mục này ở `logs/kiem_chung_toi_uu_code_20261214.log`: trước = mã nguồn ở commit `36db677`, sau = bản ngày 14/12/2026.
+
+**Hiện trạng trước tối ưu – một vòng "chạy → kiểm tra → dùng số":**
+
+| Bước | Ai làm | Cách làm | Thời gian |
+|---|---|---|---|
+| 1. Chạy | Máy | Cmd + Shift + B: `1b` → `1c` → Spark 5 bước → `bao_cao.py` | Spark 42–43 giây (log mục 5) |
+| 2. Kiểm tra | Người | Mở 4 nơi, so với danh sách đã biết: dòng `Doi chieu NQ 1251 … KHOP` trong log Spark, `7_kiem_chung/doi_soat_spark.csv`, `7_kiem_chung/qa_summary.csv` (7 dòng `CẦN XEM` đã biết), `7_kiem_chung/kiem_tra_run_manifest.csv` | chưa có số |
+| 3. Lấy số cho slide | Người | Mở 6 bảng: `kpi_tong_hop_spark.csv`, `greedy_before_after.csv`, `forecast_total_2030.csv`, `access_2030_total.csv`, `so_sanh_parquet_csv.csv`, `thoi_gian_5_buoc.csv` | chưa có số |
+| 4. Đọc, sửa code | Người mới | Hàm dài nhất 260 dòng (`bao_cao.py: main`); 6 hàm dài trên 100 dòng; 27 hàm lồng trong hàm khác; ruff báo 49 chỗ viết nhiều lệnh trên một dòng và 1 tên biến dễ nhầm (log mục 1, 2) | – |
+| 5. Trình diễn cụm (tuỳ chọn) | Người | `hdfs_yarn_cli.sh truoc` đưa **mọi** ngày nạp Bronze lên HDFS | – |
+
+**Lãng phí tìm thấy:**
+
+| Loại lãng phí | Ở đâu | Bằng chứng |
+|---|---|---|
+| Làm tay | Bước 2–3: mở 10 nơi sau mỗi lần chạy, tự so với danh sách đã biết, tự chép số | Bảng hiện trạng ở trên |
+| Dễ phải làm lại | Hằng số định nghĩa lặp ở nhiều file. Ví dụ: hộp bao mở rộng `BBOX1K` ở 2 file; tên 3 nhóm địa bàn ở 2 file; ngưỡng 3 km và 5 km đổi ra mét (`R`, `RW`) ở 4 và 2 file. Sửa một nơi mà quên nơi kia thì kết quả lệch | Log mục 1 |
+| Chuyển giao khó | Hàm dài, lồng nhau: muốn biết một bước làm gì phải đọc hết một hàm `chay` hoặc `main` dài 106–260 dòng (6 hàm trên 100 dòng, 27 hàm lồng) | Log mục 1 |
+| Xử lý thừa | HDFS nhận mọi ngày nạp Bronze, trong khi Spark chỉ đọc ngày mới nhất. Ngày 27/11/2026 có 2 ngày nạp được đưa lên, chiếm 290,9 MiB | Log mục 6; `logs/hdfs_yarn_cli_sau_20261127T010000Z.log` |
+| Chờ đợi | Không đáng kể: một vòng chạy khoảng một phút | Log mục 5 |
+
+**Trạng thái mới (đã làm):**
+
+| Thay đổi | Cách làm |
+|---|---|
+| Tự động hoá bước 2–3 | Thêm `scripts/3_bao_cao/tom_tat_ket_qua.py`. File này tự chạy cuối `chay_toan_bo.sh`, hoặc chạy riêng bằng task **4 – Tóm tắt kết quả**. Nó chỉ đọc bảng có sẵn và in một màn hình: 4 phép kiểm tra, các số chính kèm file nguồn, thời gian 5 bước, kết luận `SẴN SÀNG DEMO` / `CHƯA SẴN SÀNG`. Không ghi bảng CSV nào |
+| Code chia hàm nhỏ, có mục lục | Mỗi file có một hàm mục lục ở cuối (`chay` cho file Spark, `main` cho file khác). Hàm mục lục gọi các hàm nhỏ theo thứ tự chạy |
+| Một nơi cho hằng số | `common.py` thêm `MAIN_M`, `WHITE_M` (ngưỡng đổi ra mét), `NHOM_PHUONG`, `NHOM_DONG_BANG`, `NHOM_MIEN_NUI`, `BBOX1K` và hàm `ty_le_pct`. `spark_chung.py` thêm `nc.dung_luong`, `nc.xoa`, `nc.chuoi_ke_hoach` thay cho các đoạn code lặp |
+| Một lệnh một dòng | Tách 49 chỗ viết nhiều lệnh trên một dòng. Trong `b1_doc.py`, đổi tên kiểu dữ liệu `I`, `D`, `St` thành `NGUYEN`, `THUC`, `CHUOI` |
+| Tài liệu | `HUONG_DAN_DEMO.md` thêm 3 mục: chọn độ dài buổi demo, dùng sản phẩm sau buổi demo, đọc code cho người mới. Các tài liệu khác sửa theo code |
+
+**Giữ nguyên:**
+- Thứ tự các thao tác Spark và thứ tự quy tắc kiểm tra.
+- Tên cột đầu ra và tên file.
+- Tên các hàm mà tài liệu nhắc tới: `tach`, `khai_bao_schema`, `phan_vi`, `gan_nhat`, `DoThi`, `do_dinh_dang`, `doi_soat_tham_chieu`.
+- `chay_spark.py` không đổi.
+
+**Đo tác động (trước → sau):**
+
+| Chỉ số | Trước | Sau | Nguồn |
+|---|---|---|---|
+| Kiểm tra sau mỗi lần chạy | mở 10 nơi, tự so | đọc 1 màn hình | `tom_tat_ket_qua.py` |
+| Hàm dài nhất | 260 dòng (`bao_cao.py: main`) | 67 dòng (`bao_cao.py: chot_so_lieu`) | log mục 1 |
+| Hàm dài trên 100 dòng / trên 60 dòng | 6 / 10 | 0 / 1 | log mục 1 |
+| Hàm lồng trong hàm khác | 27 | 3 | log mục 1 |
+| Hàm có độ phức tạp trên 15; độ phức tạp lớn nhất | 8; 49 | 1; 16 | log mục 1 |
+| Số dòng trung bình mỗi hàm | 22,2 | 12,6 | log mục 1 |
+| Dòng dài trên 150 ký tự | 218 | 42 | log mục 1 |
+| Chỗ ruff báo (quy tắc mặc định) | 50 | 0 | log mục 2 |
+| Tên hằng số định nghĩa lặp ở nhiều file | 9 | 3 (`NGAY`, và hai tên viết tắt `B`, `FY` của hằng số trong `common.py`) | log mục 1 |
+| Tổng số dòng trong `scripts/**/*.py` | 2.928 | 3.727 (+27%) | log mục 1 |
+| Bảng CSV và hình so với lần chạy 27/11/2026 | – | 45/51 bảng CSV và 8/8 hình giống từng byte. 6 bảng còn lại chỉ khác ngày nạp, giờ ghi, mã nội bộ của Spark (`year#…`), thời gian chạy | log mục 3 |
+| Toàn bộ kết quả, kể cả nội dung Silver / Gold, so với code cũ chạy cùng ngày | – | 80/88 mục giống từng byte, gồm nội dung mọi bảng Silver và Gold. 8 mục còn lại (4 file kế hoạch thực thi, 4 bảng kiểm chứng) cũng khác giữa hai lần chạy cùng code cũ; bỏ giờ ghi, thời gian chạy và mã nội bộ của Spark thì giống nhau | log mục 4 |
+| Spark | 439 job; 42–43 giây | 439 job (34/94/105/144/62); 42–43 giây | log mục 5 |
+
+Đọc bảng này như sau:
+- **Tổng số dòng tăng 27%**, vì mỗi dòng chỉ còn một lệnh, mỗi dòng có chú thích, và mỗi hàm mới thêm dòng định nghĩa. Mục tiêu là dễ đọc, không phải ít dòng.
+- **Thời gian chạy không đổi.** Đợt này không nhằm tăng tốc.
+- Thời gian tiết kiệm được khi không phải kiểm tra tay: **chưa có số**, vì chưa đo một người kiểm tra 10 nơi mất bao lâu.
+  Lợi ích chắc chắn: không bỏ sót bước kiểm tra nào.
+- Còn 3 hàm lồng:
+  - `du_bao_mot_xa`: phải lồng để `applyInPandas` mang theo mô hình đã chọn.
+  - `schema` trong `khai_bao_schema`.
+  - `thuoc_quan` trong `1c`.
+- Hàm phức tạp nhất còn lại là `ranh_gioi` trong `1c_tra_cuu_khong_gian.py` (độ phức tạp 16). Hàm này chọn nguồn ranh giới GADM hay OSM (A12).
+
+**Khuyến nghị tiếp theo và kế hoạch** (chưa làm, cần nhóm quyết):
+
+| # | Việc | Tác động ước tính | Công sức | Cách kiểm |
+|---|---|---|---|---|
+| 1 | `hdfs_yarn_cli.sh truoc` chỉ đưa ngày nạp mới nhất lên HDFS | Mỗi ngày nạp 145,5 MiB. Đưa 1 ngày thay vì mọi ngày: với 2 ngày nạp như 27/11/2026, giảm từ 290,9 MiB còn khoảng một nửa (log mục 6) | Nhỏ: sửa lệnh chép trong một file | `hdfs_yarn_cli.sh sau` chỉ liệt kê 1 ngày nạp; chạy lại trên YARN (task **Docker 3c**), đối soát không có dòng `LỆCH` |
+| 2 | Hướng dẫn dọn Bronze **bằng tay**: giữ ngày nạp mới nhất và một ngày trước đó | Máy hiện có 3 ngày nạp, 436,4 MiB; dọn còn 2 ngày thì bớt 145,5 MiB (log mục 6). Không tự động xoá, vì Bronze là tầng chỉ thêm, không sửa | Nhỏ: một đoạn hướng dẫn | `chay_toan_bo.sh` vẫn chạy, tóm tắt `SẴN SÀNG DEMO` |
+| 3 | Chốt bộ tham chiếu mới khi cố ý đổi dữ liệu (dời trạm, năm WorldPop mới) | 34/48 phép đối soát so với bộ số 19/11/2026, nên sẽ `LỆCH` khi dữ liệu đổi (`7_kiem_chung/doi_soat_spark.csv`). Có bộ tham chiếu theo ngày thì màn hình tóm tắt dùng lại được sau mỗi lần cập nhật | Vừa: thư mục `tests/tham_chieu_<ngày>/` và một tham số chọn bộ tham chiếu | Màn hình tóm tắt |
+| 4 | Tên cột và nhãn "3 km" đi theo tham số `MAIN_KM` | Hiện có 128 dòng chứa chữ "3 km"/"3km" trong 8 file, kể cả chú thích (log mục 7). Đổi `MAIN_KM` lúc này cho số mới dưới nhãn cũ | Lớn; đổi tên cột đầu ra nên **phải hỏi trước** (CLAUDE.md quy tắc 5) | Đối soát và so tên cột |
+| 5 | Tách hàm `ranh_gioi` trong `1c`; đưa `NGAY` về `common.py` | Không còn hàm nào có độ phức tạp trên 15; không còn hằng số lặp, trừ tên viết tắt | Nhỏ | Như đợt này: so SHA-256 |
+
+**Thứ tự đề xuất:**
+1. Việc 1 và 2: nhỏ, chỉ ảnh hưởng phần trình diễn cụm và ổ đĩa.
+2. Việc 5.
+3. Việc 3.
+4. Việc 4: lớn nhất và phải hỏi trước.
+
+Mọi việc sửa code đều kiểm như đợt này:
+- Chạy lại toàn bộ.
+- So mã SHA-256 kết quả như log mục 3–4.
+- Màn hình tóm tắt phải báo `SẴN SÀNG DEMO`.
+
 ---
 
 ## Giai đoạn 6 · Trực quan hoá và diễn giải kết quả
@@ -376,7 +472,7 @@ Phần này là **đề xuất**: kết quả chưa được tích hợp vào qu
 | KPI theo năm | Mỗi khi WorldPop phát hành năm mới: tải (`1a`), chạy lại `chay_toan_bo.sh`, so `kpi_theo_nam_spark.csv` | % trong 3 km giảm > 0,1 điểm % |
 | Suy giảm mô hình dự báo | So dự báo cũ với số WorldPop năm mới; theo dõi MAPE backtest (hiện 0,234%) | MAPE vượt biên độ khoảng 80% (0,725% với dân số) |
 | Chất lượng dữ liệu đầu vào | `qa_summary.csv` (hiện 7 dòng `CẦN XEM`), số dòng quarantine (hiện 9) | Quarantine tăng; xuất hiện lỗi ở nguồn khác ngoài file nhập tay |
-| Pipeline chạy đúng | `doi_soat_spark.csv` (48 phép), `kiem_tra_run_manifest.csv`, `thoi_gian_5_buoc.csv` | Bất kỳ dòng `LỆCH` hay `FAIL` nào |
+| Pipeline chạy đúng | Màn hình tóm tắt cuối mỗi lần chạy (`tom_tat_ket_qua.py`, mục 5.4) đọc `doi_soat_spark.csv` (48 phép), `qa_summary.csv`, `kiem_tra_run_manifest.csv`, dòng NQ 1251 trong log Spark; thời gian từng bước ở `thoi_gian_5_buoc.csv` | Kết luận `CHƯA SẴN SÀNG`; bất kỳ dòng `LỆCH` hay `FAIL` nào |
 
 ### 7.3 Đánh giá giá trị và cải tiến lặp
 
@@ -397,3 +493,5 @@ Phần này là **đề xuất**: kết quả chưa được tích hợp vào qu
 1. Sở Y tế hiện lập kế hoạch mạng lưới trạm theo quy trình nào, dùng chỉ tiêu gì? Phần này cần để hoàn thiện Giai đoạn 1.
 2. Có mục tiêu chính thức nào về khoảng cách hoặc thời gian tới trạm không? Nếu có, mục tiêu đó sẽ thay cho giả định 3 km (A1).
 3. Sở có cung cấp được dữ liệu lượt khám (đã ẩn danh) không? Nếu có, bài toán chuyển từ "khoảng cách" sang "nhu cầu thật", và lúc đó mới cân nhắc dashboard.
+4. Khi cập nhật dữ liệu (dời trạm, năm WorldPop mới), nhóm có chốt bộ số tham chiếu mới thay cho bộ 19/11/2026 không? Nếu không, 34/48 phép đối soát sẽ `LỆCH` theo thiết kế và màn hình tóm tắt báo `CHƯA SẴN SÀNG` (mục 5.4, khuyến nghị 3).
+5. Có đổi tên cột và nhãn "3 km" để đi theo tham số `MAIN_KM` không? Việc này đổi tên cột đầu ra nên cần người dùng đồng ý (mục 5.4, khuyến nghị 4).
