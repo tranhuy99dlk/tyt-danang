@@ -40,7 +40,7 @@ Dữ liệu lưu theo kiến trúc **Medallion** (Bronze → Silver → Gold) v�
 (1) đọc Bronze với schema khai báo; (2) kiểm tra Null / kiểu / miền giá trị / trùng, tách quarantine và excluded; (3) chuẩn hoá, nối đa nguồn
 (broadcast join, Dijkstra), tạo cột nghiệp vụ; (4) KPI bằng groupBy / hàm cửa sổ, vùng lõm, khuyến nghị, dự báo 2030, đối soát; (5) ghi Gold Parquet
 phân vùng và bảng CSV phục vụ, kiểm tra ghi. Code và kết quả được đặt tên theo vòng đời (1 thu thập → 2 Spark 5 bước → 3 báo cáo).
-Chi tiết: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md). Toàn bộ code có chú thích tiếng Việt cho từng dòng.
+Chi tiết: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md). Toàn bộ code có chú thích tiếng Việt cho từng dòng; mỗi file có một hàm mục lục ở cuối (`chay` hoặc `main`) để người mới đọc trước.
 
 ## Bắt đầu nhanh
 
@@ -53,11 +53,12 @@ brew install uv openjdk@17                                            # công c�
 uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -r requirements.lock.txt
 bash scripts/0_kiem_tra_may.sh                                       # máy đủ điều kiện chưa
 bash scripts/1_thu_thap/1a_tai_du_lieu.sh                                       # tải khoảng 1 GB dữ liệu nguồn mở
-bash scripts/chay_toan_bo.sh                                          # thu thập → Spark 5 bước → báo cáo (không cần Docker)
+bash scripts/chay_toan_bo.sh                                          # thu thập → Spark 5 bước → báo cáo → tóm tắt (không cần Docker)
 ```
 
 Trong VS Code: mở thư mục dự án, bấm **Cmd+Shift+B** để chạy toàn bộ, hoặc mở một file chạy được trong `scripts/` (ví dụ `scripts/3_bao_cao/bao_cao.py`) và bấm **F5**.
 Chạy đúng thì phần Spark in `Doi chieu NQ 1251: ... KHOP` và `Doi soat: 48 phep, 0 LECH.`; trên máy thử lệnh cuối mất khoảng 1 phút.
+Cuối cùng một màn hình tóm tắt (`scripts/3_bao_cao/tom_tat_ket_qua.py`) in các phép kiểm tra, số chính kèm file nguồn và kết luận `SẴN SÀNG DEMO` (hoặc `CHƯA SẴN SÀNG` kèm việc cần xem).
 Mở `outputs/tables/3_mo_ta_kpi/kpi_tong_hop_spark.csv` để xem KPI chính.
 
 ## Tài liệu
@@ -65,7 +66,7 @@ Mở `outputs/tables/3_mo_ta_kpi/kpi_tong_hop_spark.csv` để xem KPI chính.
 | Bạn là | Đọc |
 |---|---|
 | Người mới, cần cài và chạy từng bước trên VS Code: **không cần Docker** (Phần A) hoặc **có Docker** HDFS/YARN (Phần B); đọc kết quả, đổi tham số, xử lý lỗi | [docs/HUONG_DAN_CHAY.md](docs/HUONG_DAN_CHAY.md) |
-| Người chuẩn bị demo và giới thiệu sản phẩm: kịch bản từng bước trên VS Code, câu nói mẫu, câu hỏi thường gặp | [docs/HUONG_DAN_DEMO.md](docs/HUONG_DAN_DEMO.md) |
+| Người chuẩn bị demo và giới thiệu sản phẩm: kịch bản 5 / 10 / 18 phút trên VS Code, câu nói mẫu, cách dùng kết quả, đọc code cho người mới, câu hỏi thường gặp | [docs/HUONG_DAN_DEMO.md](docs/HUONG_DAN_DEMO.md) |
 | Người đọc báo cáo: 7 giai đoạn vòng đời phân tích dữ liệu lớn, pipeline 5 bước, kết quả, số đo tối ưu | [docs/BAO_CAO_7_GIAI_DOAN.md](docs/BAO_CAO_7_GIAI_DOAN.md) |
 | Người cần hiểu thiết kế: kiến trúc, pipeline Spark, đối chiếu với bản thiết kế, lý do lựa chọn | [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md) |
 | Người sửa code hoặc viết báo cáo: quy tắc làm việc và bảng giả định A1–A18 | [CLAUDE.md](CLAUDE.md) |
@@ -88,9 +89,10 @@ scripts/                              code, chia theo vòng đời: 0 kiểm tra
     b5_ghi.py                           Bước 5 · Ghi: Gold Parquet phân vùng, bảng CSV, đo Parquet/CSV, kiểm tra _SUCCESS
     spark_chung.py                      khung Spark dùng chung (SparkSession, ghi/đọc Parquet an toàn, hàng chờ kết quả, đo thời gian)
   3_bao_cao/bao_cao.py                BÁO CÁO (giai đoạn 6): hình h1–h9, từ điển dữ liệu, kiểm tra sổ, số liệu chốt
+  3_bao_cao/tom_tat_ket_qua.py        TÓM TẮT: một màn hình kiểm tra trước khi dùng số / demo (chỉ đọc, không ghi bảng)
   chung/                              dùng chung: common.py (mọi tham số, bảng THU_MUC_BANG), hinh_hoc.py
   cum_hdfs_yarn/                      tiện ích cụm Docker: hdfs_yarn_cli.sh, yarn_python_env.sh
-  chay_toan_bo.sh                     chạy 1b -> 1c -> 2 -> 3 (Cmd+Shift+B trong VS Code)
+  chay_toan_bo.sh                     chạy 1b -> 1c -> 2 -> 3 -> tóm tắt (Cmd+Shift+B trong VS Code)
 data/raw/               dữ liệu nguồn tải về + location-tyt.xlsx (toạ độ trạm) + danh-sach-cskcb.xlsx (30 CSKCB)
 data/reference/         danh sách 56 trạm, dân số NQ 1251, 8 đơn vị gộp theo NQ 1251, 15 gói dịch vụ TT 30/2024
 data/lake/              bronze/ (CSV thô theo nguồn, ngày nạp)  silver/ (Parquet sạch + quarantine/excluded)  gold/ (KPI, dự báo)

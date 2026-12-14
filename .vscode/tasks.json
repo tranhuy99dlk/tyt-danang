@@ -21,7 +21,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Chạy toàn bộ (1 thu thập → 2 Spark 5 bước → 3 báo cáo)",
+      "label": "Chạy toàn bộ (1 thu thập → 2 Spark 5 bước → 3 báo cáo → tóm tắt)",
       "type": "shell",
       "command": "bash scripts/chay_toan_bo.sh",
       "group": { "kind": "build", "isDefault": true },
@@ -49,6 +49,12 @@
       "label": "3 – Báo cáo (hình, từ điển, chốt số)",
       "type": "shell",
       "command": "${workspaceFolder}/.venv/bin/python scripts/3_bao_cao/bao_cao.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "4 – Tóm tắt kết quả (kiểm tra trước khi demo)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python scripts/3_bao_cao/tom_tat_ket_qua.py",
       "problemMatcher": []
     },
     {

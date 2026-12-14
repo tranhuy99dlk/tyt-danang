@@ -91,7 +91,8 @@ Có dòng `FAIL` thì chạy lại task: file đã tải xong sẽ được bỏ
 
 ### A7. Chạy toàn bộ
 
-Bấm **Cmd + Shift + B** (task mặc định **Chạy toàn bộ (1 thu thập → 2 Spark 5 bước → 3 báo cáo)**). Lần chạy ngày 27/11/2026 mất 53 giây.
+Bấm **Cmd + Shift + B** (task mặc định **Chạy toàn bộ (1 thu thập → 2 Spark 5 bước → 3 báo cáo → tóm tắt)**). Lần chạy ngày 14/12/2026
+mất khoảng 50 giây: log đầu tiên `logs/1b_chuyen_doi_bronze_20261214T115941Z.log`, log cuối `logs/tom_tat_ket_qua_20261214T120031Z.log`.
 
 Terminal lần lượt in:
 
@@ -101,14 +102,20 @@ Terminal lần lượt in:
 | `=== 1_thu_thap/1c_tra_cuu_khong_gian ===` | 1 · Thu thập | Ranh giới 56 xã, ô nào thuộc xã nào, độ cao, đồ thị đường → Bronze |
 | `=== 2_spark_5_buoc/chay_spark ===` | 2 · Spark | Các dòng `===== BUOC 1 - Doc` … `===== BUOC 5 - Ghi`, cuối cùng là bảng thời gian và số job của từng bước |
 | `=== 3_bao_cao/bao_cao ===` | 3 · Báo cáo | Vẽ hình, từ điển dữ liệu, kiểm tra sổ kết quả, chốt số liệu |
+| `=== 3_bao_cao/tom_tat_ket_qua ===` | 3 · Báo cáo | Màn hình tóm tắt: 4 phép kiểm tra, số chính kèm file nguồn, thời gian 5 bước, kết luận. Chỉ đọc bảng có sẵn, không tính số mới |
 
-**Thấy gì là đúng:**
+**Thấy gì là đúng:** màn hình tóm tắt kết thúc bằng `4. KẾT LUẬN: SẴN SÀNG DEMO – …`. Màn hình này đã tự kiểm các dòng dưới đây;
+chúng vẫn được liệt kê để biết mỗi kiểm tra nằm ở đâu trong terminal. Mẫu đầy đủ của màn hình tóm tắt và cách đọc:
+[HUONG_DAN_DEMO.md](HUONG_DAN_DEMO.md), mục 1.
 
 - `4. Doi chieu NQ 1251: 17 xa gop thanh 8 don vi - code va file tham chieu KHOP`
 - `QA: 28 kiem tra, 7 CAN XEM` (7 mục là hạn chế đã biết của dữ liệu, xem C.2)
 - `Doi soat: 48 phep, 0 LECH.`
 - `Kiem tra run_manifest: 57 file, 57 DAT, 0 CAN XEM`
 - Dòng cuối `Xong. Ket qua: outputs/tables (CSV), outputs/figures (PNG), data/lake (bronze/silver/gold)…`
+
+Màn hình tóm tắt báo `4. KẾT LUẬN: CHƯA SẴN SÀNG` thì task dừng ở đó, không in dòng `Xong`: đọc danh sách việc cần xem ngay bên dưới
+dòng kết luận, rồi xem C.4.
 
 ### A8. Xem kết quả trong VS Code
 
@@ -129,6 +136,7 @@ Bảng kết quả nằm trong `outputs/tables/`, chia theo nhóm nội dung c�
 |---|---|---|
 | KPI chính | `outputs/tables/3_mo_ta_kpi/kpi_tong_hop_spark.csv` | Bấm vào file: Rainbow CSV tô màu từng cột |
 | Bản đồ, biểu đồ | `outputs/figures/h1…h9_*.png` | Bấm vào file, VS Code hiện ảnh |
+| Mọi kiểm tra và số chính trên một màn hình | Task **4 – Tóm tắt kết quả (kiểm tra trước khi demo)**, hoặc `logs/tom_tat_ket_qua_<giờ>.log` | Dòng `4. KẾT LUẬN` |
 | Đối soát (mọi dòng phải ĐẠT) | `outputs/tables/7_kiem_chung/doi_soat_spark.csv` | Cột `ket_qua` |
 | Thời gian từng bước Spark | `outputs/tables/7_kiem_chung/thoi_gian_5_buoc.csv` | Cột `thoi_gian_giay`, `so_job_spark` |
 | Con số dùng trong báo cáo lấy từ file nào | `outputs/tables/7_kiem_chung/so_lieu_chot.csv` | Cột `file`, `cach_lay` |
@@ -140,31 +148,37 @@ Bảng "câu hỏi nào xem file nào" đầy đủ ở C.1. Báo cáo theo 7 gi
 
 ### A9. Chạy từng phần, debug, đọc code
 
-**Chạy riêng từng phần.** Dùng các task **1b**, **1c**, **2 – Pipeline Spark 5 bước**, **3 – Báo cáo**, hoặc mở file rồi bấm F5 và chọn
-**Chạy / debug script đang mở**. Thứ tự bắt buộc là `1a` → `1b` → `1c` → `2` → `3`, vì phần sau đọc kết quả của phần trước.
+**Chạy riêng từng phần.** Dùng các task **1b**, **1c**, **2 – Pipeline Spark 5 bước**, **3 – Báo cáo**, **4 – Tóm tắt kết quả**, hoặc mở file
+rồi bấm F5 và chọn **Chạy / debug script đang mở**. Thứ tự bắt buộc là `1a` → `1b` → `1c` → `2` → `3` → `4`, vì phần sau đọc kết quả
+của phần trước. Task 4 chỉ đọc, chạy khoảng 1 giây, chạy lại bao nhiêu lần cũng được.
 Các file `b1_…` – `b5_…` không chạy riêng được: `2_spark_5_buoc/chay_spark.py` gọi lần lượt từng file.
 
 **Đặt điểm dừng (breakpoint):**
-1. Mở `scripts/2_spark_5_buoc/b4_tong_hop.py`, tìm dòng `kq = pd.DataFrame(kq)  # bảng KPI tổng hợp` (Cmd + F).
+1. Mở `scripts/2_spark_5_buoc/b4_tong_hop.py`. Cmd + F, gõ `# các bảng KPI vào hàng chờ`: đây là dòng gọi `xuat_kpi(...)`
+   trong hàm `chay` ở cuối file, chạy ngay sau khi bảng KPI tổng hợp `kq` tính xong.
 2. Bấm vào khoảng trống bên trái số dòng: hiện chấm đỏ.
 3. Cmd + Shift + D → chọn **Debug pipeline Spark 5 bước** → F5.
-4. Khi dừng: khung **Variables** hiện biến `kq`, `g1`, `g3`…; trong **Debug Console** gõ `kq.head(10)`.
-5. F10 chạy từng dòng, F5 chạy tiếp tới hết, Shift + F5 dừng hẳn.
+4. Khi dừng: khung **Variables** hiện các biến của hàm `chay`: `kq` (KPI tổng hợp), `g1` (theo năm), `g3` (theo xã), `g4` (theo nhóm)…;
+   trong **Debug Console** gõ `kq.head(10)`.
+5. F11 đi vào bên trong hàm `xuat_kpi`, F10 chạy từng dòng, F5 chạy tiếp tới hết, Shift + F5 dừng hẳn.
 
 Điểm dừng đặt bên trong hàm chạy trên executor (UDF `norm_name`, `utm49n_cap`; `backtest_mot_xa`, `du_bao_mot_xa` của `applyInPandas`)
 sẽ không dừng, vì Spark chạy các hàm đó ở tiến trình con.
 
-**Thứ tự đọc code** (mỗi dòng đều có chú thích tiếng Việt ở cuối dòng):
+**Thứ tự đọc code** (mỗi dòng đều có chú thích tiếng Việt ở cuối dòng). Mỗi file có một hàm **mục lục** ở cuối file: `chay` cho file
+Spark, `main` cho file khác. Đọc hàm đó trước để biết file làm những việc gì, theo thứ tự nào. Cần chi tiết thì giữ Cmd và bấm vào tên
+hàm (hoặc đặt con trỏ lên tên rồi bấm F12) để nhảy tới hàm đó; Ctrl + - để quay lại. Cách đọc chi tiết hơn: [HUONG_DAN_DEMO.md](HUONG_DAN_DEMO.md), mục 6.
 
 | Thứ tự | File | Đọc để hiểu |
 |---|---|---|
-| 1 | `scripts/chung/common.py` | Mọi tham số (3 km, năm 2015–2024, hộp bao…), bảng `THU_MUC_BANG`, hàm dùng chung |
+| 1 | `scripts/chung/common.py` | Mọi tham số (3 km, năm 2015–2024, hộp bao…), hằng số dùng chung (`MAIN_M`, `WHITE_M`, `NHOM_PHUONG`…, `BBOX1K`), bảng `THU_MUC_BANG`, hàm dùng chung |
 | 2 | `scripts/1_thu_thap/1b_chuyen_doi_bronze.py` | Chuyển đổi đa nguồn vào Bronze, vì sao giữ nguyên giá trị |
 | 3 | `scripts/1_thu_thap/1c_tra_cuu_khong_gian.py` | Điểm trong đa giác, độ cao, đồ thị đường |
 | 4 | `scripts/2_spark_5_buoc/chay_spark.py` | 5 bước nối tiếp, mỗi bước là một khối `with nc.buoc(...)` |
 | 5 | `scripts/2_spark_5_buoc/spark_chung.py` | SparkSession, ghi/đọc Parquet an toàn, hàng chờ kết quả, đo thời gian |
 | 6 | `b1_doc.py` → `b2_kiem_tra_lam_sach.py` → `b3_bien_doi.py` → `b4_tong_hop.py` (+ `b4_khuyen_nghi.py`, `b4_du_bao.py`) → `b5_ghi.py` | 5 bước Đọc → Kiểm tra & làm sạch → Biến đổi → Tổng hợp → Ghi |
 | 7 | `scripts/3_bao_cao/bao_cao.py` | Vẽ hình, từ điển dữ liệu, chốt số |
+| 8 | `scripts/3_bao_cao/tom_tat_ket_qua.py` | Đọc lại kết quả kiểm tra, in số chính kèm file nguồn, kết luận sẵn sàng hay chưa (file ngắn nhất, dễ đọc nhất) |
 
 ### A10. Sửa đầu vào, đổi tham số rồi chạy lại
 
@@ -176,7 +190,7 @@ Sau mọi thay đổi: bấm Cmd + Shift + B (chạy lại toàn bộ khoảng 1
 | Sửa toạ độ một trạm | `data/raw/location-tyt.xlsx`, cột thứ ba dạng `vĩ độ, kinh độ` (ví dụ `16.0500, 108.1797`); giữ tên xã ở cột thứ hai | `2_chat_luong/spark_quarantine_tong_hop.csv` (nguồn `tyt_raw`), `2_chat_luong/qa_stations.csv`. Toạ độ sai mẫu / ngoài hộp bao vào quarantine; trạm đó dùng tâm dân cư xã (A5) |
 | Cập nhật danh sách CSKCB | `data/raw/danh-sach-cskcb.xlsx`, sheet đầu; cột `STT`, `Mã`, `Tên`, `Tuyến CMKT`, `Hạng bệnh viện`, `Cấp CMKT` (`Cấp ban đầu` / `Cấp cơ bản` / `Cấp chuyên sâu`), `Điểm`, `Địa chỉ`, `tọa độ` | `2_chat_luong/cskcb_danang.csv`; ghi thay đổi vào A17 trong `CLAUDE.md` |
 | Đổi ngưỡng rà soát gộp trạm (A15) | Hằng số `A15_NGUONG`, `MIN_KCB_1KM`, `MAX_TYT_GAN_M` ở đầu `scripts/2_spark_5_buoc/b4_khuyen_nghi.py` | `5_khuyen_nghi/ung_vien_gop_tram.csv`; đổi ngưỡng để "khớp NQ 1251 hơn" làm p-value càng lạc quan, phải ghi vào A15 |
-| Đổi ngưỡng khoảng cách, năm, tốc độ | `scripts/chung/common.py`: `MAIN_KM` (3), `THRESH_KM` (2, 3, 5), `WHITE_KM` (5), `TIME_MIN` / `TIME_LOM_MIN` (15 / 20), `YEARS` / `BASE_YEAR` (2015–2024 / 2024), `PROJ_YEARS` / `FORECAST_YEAR`, `POP_TOL_CANH_BAO_PCT` / `POP_TOL_A11_PCT` (3 / 20), `SPEED_KMH`, `WALK_KMH`, `BBOX`, `CRS_M` | Đổi `YEARS` phải sửa dòng `YRS=` trong `1a_tai_du_lieu.sh` và tải thêm; đổi `BASE_YEAR` làm đổi tên cột (`pop_2024`); ghi giả định vào `CLAUDE.md` |
+| Đổi ngưỡng khoảng cách, năm, tốc độ | `scripts/chung/common.py`: `MAIN_KM` (3), `THRESH_KM` (2, 3, 5), `WHITE_KM` (5), `TIME_MIN` / `TIME_LOM_MIN` (15 / 20), `YEARS` / `BASE_YEAR` (2015–2024 / 2024), `PROJ_YEARS` / `FORECAST_YEAR`, `POP_TOL_CANH_BAO_PCT` / `POP_TOL_A11_PCT` (3 / 20), `SPEED_KMH`, `WALK_KMH`, `BBOX`, `CRS_M` | Đổi `YEARS` phải sửa dòng `YRS=` trong `1a_tai_du_lieu.sh` và tải thêm; đổi `BASE_YEAR` làm đổi tên cột (`pop_2024`); ghi giả định vào `CLAUDE.md`. **Không nên đổi `MAIN_KM`:** phép tính đổi theo nhưng tên cột và nhãn vẫn ghi "3 km" (128 dòng trong 8 file, `logs/kiem_chung_toi_uu_code_20261214.log` mục 7), nên bảng sẽ ghi số mới dưới nhãn cũ. Muốn xem ngưỡng khác thì đọc dòng 2 km và 5 km có sẵn trong `3_mo_ta_kpi/kpi_tong_hop_spark.csv` |
 | Thêm một quy tắc kiểm tra | Trong `b2_kiem_tra_lam_sach.py`, chèn cặp `("MA_LY_DO", điều_kiện_vi_phạm)` vào lời gọi `tach(...)` của nguồn cần thêm. Mã chỉ đánh dấu "ngoài phạm vi" (không phải lỗi) thì thêm vào `MA_NGOAI_PHAM_VI` | `2_chat_luong/spark_quarantine_tong_hop.csv` |
 | Thêm một bảng kết quả mới | Thêm tên file vào `THU_MUC_BANG` (`common.py`); trong Spark Bước 1–4 gửi vào hàng chờ bằng `nc.xuat("ten.csv", df, S, note=…)`, Bước 5 tự ghi | `outputs/run_manifest.csv` có dòng mới |
 
@@ -333,7 +347,8 @@ Bảy mục `CẦN XEM` đã biết, đều là hạn chế của dữ liệu:
 | `SystemExit: SPARK_MASTER=yarn can HDFS_URI` | YARN cần dữ liệu trên HDFS | Dùng task **Docker 3c** (đã có `HDFS_URI`) |
 | `Lost executor … Exit status: 137` | Máy ảo Docker hết RAM, kernel giết executor (Spark tự chạy lại) | Giữ `SPARK_EXECUTOR_MEMORY=1g`; tăng Memory cho Docker Desktop (B1) |
 | Executor YARN lỗi `./pyenv/bin/python` hoặc import numpy | Gói Python cũ | `REBUILD=1 bash scripts/cum_hdfs_yarn/yarn_python_env.sh` |
-| Ổ đĩa đầy dần | Mỗi ngày chạy `1b` lại thêm một lần nạp Bronze (khoảng 160 MB, thư mục `ingestion_date=<ngày>`) | Spark chỉ đọc lần nạp mới nhất; có thể xoá các thư mục `ingestion_date` cũ trong `data/lake/bronze/source_system=*/` |
+| Màn hình tóm tắt báo `CHƯA SẴN SÀNG`, task dừng | Có phép đối soát `LỆCH`, file sổ kết quả không `ĐẠT`, không thấy dòng NQ 1251 `KHOP`, hoặc thiếu bảng | Đọc danh sách việc cần xem ngay dưới dòng kết luận; cách xử lý từng trường hợp: [HUONG_DAN_DEMO.md](HUONG_DAN_DEMO.md), mục 7 |
+| Ổ đĩa đầy dần | Mỗi ngày chạy `1b` lại thêm một lần nạp Bronze (145,5 MiB, thư mục `ingestion_date=<ngày>`; `logs/kiem_chung_toi_uu_code_20261214.log` mục 6) | Spark chỉ đọc lần nạp mới nhất. Xoá **bằng tay** các thư mục `ingestion_date` cũ trong `data/lake/bronze/source_system=*/`, giữ ngày mới nhất và một ngày trước đó để còn so sánh (không có lệnh tự xoá vì Bronze là tầng chỉ thêm). Lần chạy sau, `bao_cao.py` tự bỏ khỏi `outputs/run_manifest.csv` các dòng trỏ tới file đã xoá (dòng log `Bo … dong so run_manifest …`). Dùng cụm Docker thì dọn trước task **Docker 2**, vì lệnh đó đưa mọi ngày nạp lên HDFS (báo cáo mục 5.4) |
 
 Không tìm ra nguyên nhân: mở log mới nhất của phần bị lỗi trong `logs/`.
 
@@ -351,7 +366,8 @@ Không tìm ra nguyên nhân: mở log mới nhất của phần bị lỗi tron
 
 - [ ] Góc dưới phải VS Code ghi `3.11.x ('.venv')`.
 - [ ] Task **0 – Kiểm tra máy** báo `KET QUA: du dieu kien.`
-- [ ] Cmd + Shift + B chạy xong, có `Doi soat: 48 phep, 0 LECH.` và `Kiem tra run_manifest: 57 file, 57 DAT`.
+- [ ] Cmd + Shift + B chạy xong; màn hình tóm tắt ghi `4. KẾT LUẬN: SẴN SÀNG DEMO` (đã gồm đối soát `48/48 phép ĐẠT`,
+      sổ kết quả `57 file, 57 ĐẠT`, NQ 1251 `KHOP`).
 - [ ] `3_mo_ta_kpi/kpi_tong_hop_spark.csv`: tổng dân 2024 = 1.177.774; trong 3 km = 98,69%; theo mạng đường = 96,10%; trong 15 phút = 99,71%.
 - [ ] `outputs/figures/` có h1–h5, h7–h9.
 - [ ] (Nếu làm Phần B) đã dừng cụm và chạy lại Cmd + Shift + B.

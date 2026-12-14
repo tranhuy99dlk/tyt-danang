@@ -3,6 +3,12 @@
 thực thi, ghi phép đối soát, đo thời gian từng bước và gom kết quả để Bước 5 ghi một lần.
 Mọi bước (b1_doc … b5_ghi) nhận một đối tượng `NguCanh` (ngữ cảnh) tạo ở đây.
 
+Đọc file này theo thứ tự:
+  1. NguCanh.__init__      : tạo phiên Spark và các danh sách ghi nhận (đối soát, QA, hàng chờ kết quả)
+  2. bronze / ghi / doc / luu: đọc Bronze, ghi Parquet rồi kiểm tra cờ _SUCCESS
+  3. buoc / xuat / gold     : khung 5 bước – đo thời gian, gửi bảng vào hàng chờ để Bước 5 ghi
+  4. kiem / qa_them         : ghi một phép đối soát / một kiểm tra chất lượng
+
 Hai cách chạy:
   - Trên máy (mặc định, chạy được bằng F5 trong VS Code): Spark local[*], hồ dữ liệu ở data/lake/.
   - Trên cụm Docker của học phần: đặt HDFS_URI=hdfs://namenode:9000/mis5007 -> bronze/silver/gold nằm trên HDFS;
@@ -39,70 +45,80 @@ def _dam_bao_pyspark():  # bảo đảm import được pyspark (trong container
         os.environ["PYTHONPATH"] = os.pathsep.join(paths + [os.environ.get("PYTHONPATH", "")])  # cho cả tiến trình con
 
 
+def _tao_phien_spark(master: str, tren_yarn: bool):  # dựng SparkSession với cấu hình của dự án
+    from pyspark.sql import SparkSession  # lớp tạo phiên Spark
+    b = (SparkSession.builder.appName("mis5007_tram_y_te")  # bắt đầu cấu hình phiên Spark, đặt tên ứng dụng
+         .master(master)  # nơi chạy
+         .config("spark.sql.session.timeZone", "UTC")  # múi giờ UTC cho mọi phép tính ngày giờ
+         .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "2g" if tren_yarn else "4g"))  # bộ nhớ driver
+         .config("spark.sql.shuffle.partitions", os.environ.get("SPARK_SHUFFLE_PARTITIONS", "16"))  # 16 phân vùng sau shuffle (thiết kế)
+         .config("spark.sql.maxPlanStringLength", "2000")  # rút gọn chuỗi mô tả kế hoạch trong log
+         .config("spark.sql.execution.arrow.pyspark.enabled", "true")  # dùng Apache Arrow để chuyển bảng pandas <-> Spark nhanh
+         .config("spark.ui.enabled", os.environ.get("SPARK_UI", "false"))  # tắt giao diện web mặc định (bật bằng SPARK_UI=true)
+         .config("spark.ui.showConsoleProgress", "false")  # không in thanh tiến độ [Stage ...] làm rối log
+         .config("spark.ui.retainedJobs", "100000")  # nhớ đủ mọi job để đếm số job Spark của từng bước
+         .config("spark.hadoop.dfs.replication", os.environ.get("HDFS_REPLICATION", "1"))  # cụm chỉ có 1 DataNode -> nhân bản 1
+         .config("spark.sql.sources.partitionOverwriteMode", os.environ.get("SPARK_PARTITION_OVERWRITE", "static")))  # ghi đè cả bảng
+    if tren_yarn:  # cấu hình riêng cho YARN
+        goi_python = os.environ.get("YARN_PY_ARCHIVE", "hdfs://namenode:9000/mis5007/apps/pyspark_env.tar.gz#pyenv")  # gói Python
+        b = (b.config("spark.archives", goi_python)  # gửi gói Python cho executor
+             .config("spark.executor.instances", os.environ.get("SPARK_EXECUTOR_INSTANCES", "2"))  # số executor
+             .config("spark.executor.cores", os.environ.get("SPARK_EXECUTOR_CORES", "2"))  # số nhân mỗi executor
+             .config("spark.executor.memory", os.environ.get("SPARK_EXECUTOR_MEMORY", "1g"))  # 1g: 1536m làm máy ảo Docker hết RAM (26/11/2026)
+             .config("spark.yarn.am.memory", "512m"))  # bộ nhớ ApplicationMaster
+    else:  # cấu hình riêng khi chạy trên máy
+        b = (b.config("spark.driver.host", "127.0.0.1")  # gắn driver vào địa chỉ nội bộ (tránh lỗi phân giải tên máy trên macOS)
+             .config("spark.driver.bindAddress", "127.0.0.1")  # (tiếp)
+             .config("spark.executorEnv.PYTHONPATH", DUONG_MODULE))  # tiến trình con import được module của dự án
+    return b.getOrCreate()  # tạo (hoặc lấy) phiên Spark
+
+
 class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession + các hàm đọc/ghi + sổ đối soát
-    def __init__(self, ten: str):  # khởi tạo; `ten` là tên bước dùng cho log
+    def __init__(self, ten: str):  # khởi tạo; `ten` là tên dùng cho file log
         self.log = get_logger(ten)  # bộ ghi log
         self.t0 = time.time()  # mốc thời gian bắt đầu
         set_java_home()  # tìm Java 17 nếu chưa đặt JAVA_HOME
         _dam_bao_pyspark()  # bảo đảm import được pyspark
-        os.environ["PYTHONPATH"] = DUONG_MODULE + os.pathsep + os.environ.get("PYTHONPATH", "")  # tiến trình Python con của Spark cũng import được module dự án
+        os.environ["PYTHONPATH"] = DUONG_MODULE + os.pathsep + os.environ.get("PYTHONPATH", "")  # tiến trình con import được module dự án
         self.hdfs = os.environ.get("HDFS_URI")  # địa chỉ HDFS (rỗng = chạy trên máy)
         if self.hdfs:  # dùng HDFS
             os.environ.setdefault("HADOOP_USER_NAME", "root")  # cụm HDFS của lớp bật kiểm tra quyền -> ghi bằng user root
-        from pyspark.sql import SparkSession, Window, functions as F, types as T  # các thành phần Spark SQL
+        from pyspark.sql import Window, functions as F, types as T  # các thành phần Spark SQL
 
-        self.F, self.T, self.Window = F, T, Window  # lưu để các giai đoạn dùng: F = hàm cột, T = kiểu dữ liệu, Window = cửa sổ
+        self.F, self.T, self.Window = F, T, Window  # lưu để các bước dùng: F = hàm cột, T = kiểu dữ liệu, Window = cửa sổ
         master = os.environ.get("SPARK_MASTER", "local[*]")  # nơi chạy executor: local[*] = mọi nhân của máy này
         self.tren_yarn = master.startswith("yarn")  # có chạy trên YARN không
         if self.tren_yarn and not self.hdfs:  # YARN mà không có HDFS
-            raise SystemExit("SPARK_MASTER=yarn can HDFS_URI: executor tren NodeManager khong doc duoc file tren may nay.")  # dừng với thông báo rõ
+            raise SystemExit("SPARK_MASTER=yarn can HDFS_URI: executor tren NodeManager khong doc duoc file tren may nay.")  # dừng
         if self.tren_yarn:  # chuẩn bị cho YARN
             conf_dir = os.environ.setdefault("HADOOP_CONF_DIR", str(ROOT / "docker" / "hadoop-conf"))  # cấu hình cụm
             os.environ.setdefault("YARN_CONF_DIR", conf_dir)  # cấu hình YARN
             os.environ["PYSPARK_PYTHON"] = "./pyenv/bin/python"  # executor dùng Python trong gói gửi kèm (yarn_python_env.sh)
         else:  # chạy trên máy
-            os.environ["PYSPARK_PYTHON"] = sys.executable  # tiến trình con dùng ĐÚNG Python đang chạy (.venv), tránh lệch phiên bản
+            os.environ["PYSPARK_PYTHON"] = sys.executable  # tiến trình con dùng ĐÚNG Python đang chạy (.venv)
             os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable  # driver cũng vậy
-        b = (SparkSession.builder.appName("mis5007_tram_y_te")  # bắt đầu cấu hình phiên Spark, đặt tên ứng dụng
-             .master(master)  # nơi chạy
-             .config("spark.sql.session.timeZone", "UTC")  # múi giờ UTC cho mọi phép tính ngày giờ
-             .config("spark.driver.memory", os.environ.get("SPARK_DRIVER_MEMORY", "2g" if self.tren_yarn else "4g"))  # bộ nhớ driver
-             .config("spark.sql.shuffle.partitions", os.environ.get("SPARK_SHUFFLE_PARTITIONS", "16"))  # số phân vùng sau shuffle = 16 (thiết kế), tránh nhiều file nhỏ
-             .config("spark.sql.maxPlanStringLength", "2000")  # rút gọn chuỗi mô tả kế hoạch trong log
-             .config("spark.sql.execution.arrow.pyspark.enabled", "true")  # dùng Apache Arrow để chuyển bảng pandas <-> Spark nhanh
-             .config("spark.ui.enabled", os.environ.get("SPARK_UI", "false"))  # tắt giao diện web mặc định (bật bằng SPARK_UI=true)
-             .config("spark.ui.showConsoleProgress", "false")  # không in thanh tiến độ [Stage ...] làm rối log
-             .config("spark.ui.retainedJobs", "100000")  # nhớ đủ mọi job để đếm số job Spark của từng bước (bảng thoi_gian_5_buoc.csv)
-             .config("spark.hadoop.dfs.replication", os.environ.get("HDFS_REPLICATION", "1"))  # cụm chỉ có 1 DataNode -> hệ số nhân bản 1
-             .config("spark.sql.sources.partitionOverwriteMode", os.environ.get("SPARK_PARTITION_OVERWRITE", "static")))  # ghi đè cả bảng (an toàn khi phạm vi năm đổi)
-        if self.tren_yarn:  # cấu hình riêng cho YARN
-            b = (b.config("spark.archives", os.environ.get("YARN_PY_ARCHIVE", "hdfs://namenode:9000/mis5007/apps/pyspark_env.tar.gz#pyenv"))  # gói Python cho executor
-                 .config("spark.executor.instances", os.environ.get("SPARK_EXECUTOR_INSTANCES", "2"))  # số executor
-                 .config("spark.executor.cores", os.environ.get("SPARK_EXECUTOR_CORES", "2"))  # số nhân mỗi executor
-                 .config("spark.executor.memory", os.environ.get("SPARK_EXECUTOR_MEMORY", "1g"))  # bộ nhớ mỗi executor: 1g (1536m làm máy ảo Docker 7,7 GB hết RAM, executor bị giết – đo 26/11/2026)
-                 .config("spark.yarn.am.memory", "512m"))  # bộ nhớ ApplicationMaster
-        else:  # cấu hình riêng khi chạy trên máy
-            b = (b.config("spark.driver.host", "127.0.0.1")  # gắn driver vào địa chỉ nội bộ (tránh lỗi phân giải tên máy trên macOS)
-                 .config("spark.driver.bindAddress", "127.0.0.1")  # (tiếp)
-                 .config("spark.executorEnv.PYTHONPATH", DUONG_MODULE))  # tiến trình con import được module của dự án
-        self.spark = b.getOrCreate()  # tạo (hoặc lấy) phiên Spark
+        self.spark = _tao_phien_spark(master, self.tren_yarn)  # tạo phiên Spark
         self.spark.sparkContext.setLogLevel("ERROR")  # chỉ in lỗi của Spark, bớt rối màn hình
         if self.tren_yarn:  # trên YARN: gửi module dự án cho executor
-            for f in (Path(CHUNG) / "common.py", Path(CHUNG) / "hinh_hoc.py", Path(SCRIPTS) / "b4_du_bao.py"):  # module chứa hàm chạy trên executor (UDF, applyInPandas)
+            for f in (Path(CHUNG) / "common.py", Path(CHUNG) / "hinh_hoc.py", Path(SCRIPTS) / "b4_du_bao.py"):  # module có hàm chạy trên executor
                 self.spark.sparkContext.addPyFile(str(f))  # gửi kèm
         self.goc = self.hdfs.rstrip("/") if self.hdfs else "file://" + str(LAKE)  # gốc hồ dữ liệu: HDFS hoặc thư mục data/lake
         jvm = self.spark.sparkContext._jvm  # cầu nối tới máy ảo Java của Spark
         self._Path = jvm.org.apache.hadoop.fs.Path  # lớp Path của Hadoop (dùng chung cho file máy và HDFS)
         self._hconf = self.spark.sparkContext._jsc.hadoopConfiguration()  # cấu hình Hadoop hiện hành
-        self.da_ghi = []  # danh sách mọi bảng Parquet đã ghi trong lần chạy (để kiểm tra _SUCCESS)
-        self.doi_soat = []  # danh sách các phép đối soát
-        self.qa = []  # danh sách kiểm tra chất lượng (qa_summary.csv)
-        self.so_dong = []  # số dòng thô / hợp lệ / loại bỏ theo từng nguồn
-        self.loai_bo = []  # các DataFrame dòng bị loại (quarantine + excluded) của từng nguồn
+        # ---- các danh sách ghi nhận trong một lần chạy ----
+        self.da_ghi = []  # mọi bảng Parquet đã ghi (để kiểm tra _SUCCESS ở Bước 5)
+        self.doi_soat = []  # các phép đối soát (doi_soat_spark.csv)
+        self.qa = []  # các kiểm tra chất lượng (qa_summary.csv)
+        self.so_dong = []  # số dòng thô / hợp lệ / loại bỏ theo từng nguồn (Bước 2)
+        self.loai_bo = []  # DataFrame dòng bị loại (quarantine + excluded) của từng nguồn (Bước 2)
+        self.ly_do_loai_bo = []  # số dòng bị loại theo (loại, nguồn, lý do) – từ chính lần đếm ở Bước 2
+        self.bang_gan_ly_do = []  # bảng đã gắn mã lý do (đang giữ trong bộ nhớ), giải phóng cuối Bước 2
+        self.bien_do = {}  # biên độ khoảng 80% của dự báo (Bước 4.4) để đối soát với bộ số cũ
         self.csv_cho = {}  # hàng chờ bảng CSV: tên file -> (bảng pandas, script tạo ra, ghi chú); Bước 5 mới ghi
-        self.gold_cho = []  # hàng chờ bảng Gold: (tên bảng, DataFrame, cột phân vùng); Bước 5 mới ghi
-        self.thoi_gian = []  # thời gian và số bảng của từng bước (bảng thoi_gian_5_buoc.csv)
-        self.log.info("Spark %s, master=%s | ho du lieu=%s", self.spark.version, self.spark.sparkContext.master, self.goc)  # in thông tin
+        self.gold_cho = []  # hàng chờ bảng Gold: (DataFrame, tên bảng, cột phân vùng); Bước 5 mới ghi
+        self.thoi_gian = []  # thời gian và số bảng của từng bước (thoi_gian_5_buoc.csv)
+        self.log.info("Spark %s, master=%s | ho du lieu=%s", self.spark.version, self.spark.sparkContext.master, self.goc)  # in
 
     # ------------------------- đường dẫn và hệ thống file -------------------------
     def _fs(self, p: str):  # lấy hệ thống file (máy hoặc HDFS) ứng với một đường dẫn
@@ -111,12 +127,26 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
     def ton_tai(self, p: str) -> bool:  # đường dẫn có tồn tại không
         return bool(self._fs(p).exists(self._Path(p)))  # hỏi hệ thống file
 
+    def dung_luong(self, p: str):  # tổng dung lượng (byte) và số file dữ liệu (part-*) của một thư mục
+        it = self._fs(p).listFiles(self._Path(p), True)  # duyệt đệ quy mọi file
+        tong, so_file = 0, 0  # tổng byte, số file
+        while it.hasNext():  # từng file
+            f = it.next()  # thông tin file
+            if f.getPath().getName().startswith("part-"):  # chỉ tính file dữ liệu (bỏ _SUCCESS, .crc)
+                tong += int(f.getLen())  # cộng dung lượng
+                so_file += 1  # đếm file
+        return tong, so_file  # trả kết quả
+
+    def xoa(self, p: str):  # xoá một thư mục (trên máy hoặc HDFS)
+        self._fs(p).delete(self._Path(p), True)  # True = xoá cả thư mục con
+
     def bronze(self, nguon: str, bang: str) -> str:  # đường dẫn file Bronze của lần nạp mới nhất
         thu_muc = f"{self.goc}/bronze/source_system={nguon}"  # thư mục của nguồn
         st = self._fs(thu_muc).listStatus(self._Path(thu_muc))  # liệt kê các thư mục con ingestion_date=...
-        ngay = sorted(str(s.getPath().getName()) for s in st if str(s.getPath().getName()).startswith("ingestion_date="))  # các lần nạp, sắp tăng
+        ten = [str(s.getPath().getName()) for s in st]  # tên các thư mục con
+        ngay = sorted(t for t in ten if t.startswith("ingestion_date="))  # các lần nạp, sắp tăng dần
         if not ngay:  # chưa nạp
-            raise FileNotFoundError(f"Chua co Bronze {thu_muc} - chay 01b/01c truoc")  # báo lỗi
+            raise FileNotFoundError(f"Chua co Bronze {thu_muc} - chay 1b/1c truoc")  # báo lỗi
         return f"{thu_muc}/{ngay[-1]}/{bang}"  # lần nạp mới nhất
 
     # ------------------------- ghi / đọc Parquet an toàn -------------------------
@@ -125,7 +155,7 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
         if che_do:  # nếu chỉ định cách ghi đè phân vùng
             w = w.option("partitionOverwriteMode", che_do)  # áp dụng (static/dynamic)
         if part:  # có cột phân vùng
-            w = w.partitionBy(*([part] if isinstance(part, str) else part))  # chia thư mục theo cột (ví dụ year=2024/ma_quan=hai_chau)
+            w = w.partitionBy(*([part] if isinstance(part, str) else part))  # chia thư mục theo cột (year=2024/ma_quan=hai_chau)
         w.option("compression", "snappy").parquet(f"{self.goc}/{bang}")  # ghi Parquet nén Snappy
         self.da_ghi.append(f"{self.goc}/{bang}")  # nhớ để kiểm tra _SUCCESS
 
@@ -152,7 +182,7 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
 
     # ------------------------- khung 5 bước: đo thời gian, hàng chờ kết quả -------------------------
     @contextlib.contextmanager  # biến hàm thành khối "with": chạy phần trước yield, rồi nội dung khối, rồi phần sau yield
-    def buoc(self, so: int, ten: str, viec: str):  # một bước của khung 5 bước: in tiêu đề, đo thời gian, đếm bảng gửi vào hàng chờ
+    def buoc(self, so: int, ten: str, viec: str):  # một bước của khung 5 bước: in tiêu đề, đo thời gian, đếm bảng
         self.log.info("===== BUOC %d - %s: %s =====", so, ten, viec)  # tiêu đề trong log (không dấu cho dễ đọc ở mọi Terminal)
         t = time.time()  # mốc bắt đầu bước
         n_csv, n_gold, n_ghi = len(self.csv_cho), len(self.gold_cho), len(self.da_ghi)  # số bảng trước khi vào bước
@@ -162,12 +192,12 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
         self.thoi_gian.append(dict(buoc=so, ten_buoc=ten, viec_chinh=viec, thoi_gian_giay=round(giay, 1),  # dòng thời gian của bước
                                    so_bang_csv_vao_hang_cho=len(self.csv_cho) - n_csv,  # số bảng CSV bước này tạo ra
                                    so_bang_gold_vao_hang_cho=len(self.gold_cho) - n_gold,  # số bảng Gold bước này tạo ra
-                                   so_bang_parquet_da_ghi=len(self.da_ghi) - n_ghi,  # số bảng Parquet bước này đã ghi xuống đĩa/HDFS
-                                   so_job_spark=self.so_job() - n_job))  # số job Spark của bước (mỗi hành động như count, ghi, toPandas sinh ít nhất 1 job)
+                                   so_bang_parquet_da_ghi=len(self.da_ghi) - n_ghi,  # số bảng Parquet bước này đã ghi
+                                   so_job_spark=self.so_job() - n_job))  # số job Spark của bước (count, ghi, toPandas… mỗi lệnh >= 1 job)
         self.log.info("----- xong buoc %d (%s): %.1f giay", so, ten, giay)  # dòng kết thúc bước
 
     def so_job(self) -> int:  # tổng số job Spark đã chạy từ đầu phiên (chỉ số khối lượng công việc, không phụ thuộc máy bận hay rảnh)
-        return len(self.spark.sparkContext.statusTracker().getJobIdsForGroup())  # các job không thuộc nhóm nào = mọi job của pipeline
+        return len(self.spark.sparkContext.statusTracker().getJobIdsForGroup())  # các job không thuộc nhóm nào = mọi job
 
     def xuat(self, ten: str, pdf, script: str, note: str = ""):  # Bước 1–4 KHÔNG ghi file CSV: gửi bảng vào hàng chờ, Bước 5 ghi
         self.csv_cho[ten] = (pdf.copy(), script, note)  # lưu bản sao (code phía sau có sửa bảng gốc cũng không ảnh hưởng)
@@ -176,23 +206,28 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
         self.gold_cho.append((df, bang, part))  # DataFrame Spark, tên bảng, cột phân vùng (nếu có)
 
     def doc_cho(self, ten: str):  # đọc một bảng đang chờ ghi Y NHƯ đọc từ file CSV (để đối soát trước khi ghi)
-        return pd.read_csv(io.StringIO(self.csv_cho[ten][0].to_csv(index=False)))  # ghi ra chuỗi CSV rồi đọc lại -> cùng kiểu dữ liệu với đọc file
+        return pd.read_csv(io.StringIO(self.csv_cho[ten][0].to_csv(index=False)))  # ghi ra chuỗi CSV rồi đọc lại -> cùng kiểu dữ liệu
 
     # ------------------------- kế hoạch thực thi, đối soát, kiểm tra -------------------------
-    def ke_hoach(self, df, ten_file: str, mo_ta: str):  # ghi kế hoạch thực thi (explain formatted) của một truy vấn vào logs/
-        cu = self.spark.conf.get("spark.sql.maxPlanStringLength")  # giá trị cấu hình hiện tại
-        self.spark.conf.set("spark.sql.maxPlanStringLength", "100000000")  # tạm cho phép chuỗi dài để không bị cắt
+    def chuoi_ke_hoach(self, df) -> str:  # kế hoạch thực thi (explain formatted) của một truy vấn, dạng chuỗi
         buf = io.StringIO()  # bộ đệm hứng nội dung in ra
         with contextlib.redirect_stdout(buf):  # chuyển hướng màn hình vào bộ đệm
             df.explain("formatted")  # Spark in kế hoạch thực thi
+        return buf.getvalue()  # trả chuỗi kế hoạch
+
+    def ke_hoach(self, df, ten_file: str, mo_ta: str):  # ghi kế hoạch thực thi ĐẦY ĐỦ (không cắt) của một truy vấn vào logs/
+        cu = self.spark.conf.get("spark.sql.maxPlanStringLength")  # giá trị cấu hình hiện tại
+        self.spark.conf.set("spark.sql.maxPlanStringLength", "100000000")  # tạm cho phép chuỗi dài để không bị cắt
+        noi_dung = self.chuoi_ke_hoach(df)  # lấy kế hoạch
         self.spark.conf.set("spark.sql.maxPlanStringLength", cu)  # trả lại cấu hình cũ
         f = LOGS / ten_file  # file đích
-        f.write_text(f"# {mo_ta}\n# Spark {self.spark.version}, ghi luc {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n" + buf.getvalue(), encoding="utf-8")  # ghi file
+        dau = f"# {mo_ta}\n# Spark {self.spark.version}, ghi luc {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n"  # 2 dòng tiêu đề
+        f.write_text(dau + noi_dung, encoding="utf-8")  # ghi file
         self.log.info("Ke hoach thuc thi cua %s: %s", mo_ta, f.relative_to(LOGS.parent))  # in đường dẫn
-        return buf.getvalue()  # trả nội dung kế hoạch
+        return noi_dung  # trả nội dung kế hoạch
 
     def kiem(self, phep: str, gia_tri, doi_chieu, dat: bool, ghi_chu: str = ""):  # ghi một phép đối soát
-        self.doi_soat.append(dict(phep_doi_soat=phep, spark=gia_tri, pandas_hoac_nguon=doi_chieu,  # tên phép, giá trị Spark, giá trị đối chiếu (giữ tên cột cũ)
+        self.doi_soat.append(dict(phep_doi_soat=phep, spark=gia_tri, pandas_hoac_nguon=doi_chieu,  # tên phép, 2 giá trị (giữ tên cột cũ)
                                   ket_qua="ĐẠT" if dat else "LỆCH", ghi_chu=ghi_chu))  # kết quả và ghi chú
         if not dat:  # nếu lệch
             self.log.warning("LECH: %s | spark=%s doi_chieu=%s", phep, gia_tri, doi_chieu)  # cảnh báo ngay

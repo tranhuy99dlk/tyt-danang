@@ -51,7 +51,8 @@ Hệ thống phải trả lời được:
    (year, ma_quan), fact_o_nam_khoang_cach,         kpi_*, tram_vung_phuc_vu, vung_lom_tiep_can, từ điển dữ liệu, kiểm tra
    o_luoi_tiep_can_2024, dim_tram, dim_cskcb,       fact_optimal_facility_placement,            SHA-256, so_lieu_chot.csv
    dim_xa, quarantine_records, excluded_records     fact_access_forecast_2030, ma trận khoảng cách
-                                       + bản CSV cho báo cáo trong outputs/tables/
+                                       + bản CSV cho báo cáo trong outputs/tables/              tom_tat_ket_qua.py: đọc lại,
+                                                                                                kết luận SẴN SÀNG DEMO
 ```
 
 Python chỉ làm phần Spark không có sẵn: đọc GeoTIFF và Excel, xét điểm nằm trong đa giác, dựng đồ thị đường, vẽ hình.
@@ -74,6 +75,7 @@ Tám bước dưới đây là cách bản thiết kế ban đầu chia nội du
 | 07 | Khuyến nghị: vùng lõm (A8, A18), điểm đặt mới (A10), kịch bản NQ 1251, TYT – CSKCB (A15) | Spark Bước 4 + driver, Bước 5 (ghi) | `b4_tong_hop.py` (vùng lõm), `b4_khuyen_nghi.py` | silver | `4_chan_doan/white_zones.csv`, `greedy_*.csv`, `5_khuyen_nghi/scenario_nq1251.csv`, `tyt_cskcb*.csv`, `5_khuyen_nghi/ung_vien_gop_tram.csv`, `doi_soat_nq1251_*.csv`, gold tương ứng |
 | 08 | Dự báo 2030 theo 56 xã cũ (A9), file riêng | Spark Bước 4 (`applyInPandas`), Bước 5 (ghi) | `b4_du_bao.py` | silver, Bronze 1 km 2025–2030 | `forecast_*.csv`, `access_2030_*.csv`, `6_du_bao/commune_series.csv`, `gold/fact_access_forecast_2030` |
 | sau 08 | Báo cáo: hình, bản đồ, từ điển, kiểm tra sổ, số liệu chốt | Python | `bao_cao.py` | `outputs/tables/` | `outputs/figures/h1–h9`, `7_kiem_chung/pham_vi_da_nang_cu.csv`, `1_du_lieu_nguon/xa_phuong_56_toa_do.csv`, `5_khuyen_nghi/ban_do_truoc_sau_de_xuat.csv`, `7_kiem_chung/tu_dien_du_lieu.csv`, `7_kiem_chung/kiem_tra_run_manifest.csv`, `7_kiem_chung/so_lieu_chot.csv` |
+| sau báo cáo | Tóm tắt: đọc lại kết quả kiểm tra và số chính, kết luận `SẴN SÀNG DEMO` / `CHƯA SẴN SÀNG` | Python | `tom_tat_ket_qua.py` | `outputs/tables/`, `logs/spark_5_buoc_*.log` | không ghi bảng; chỉ `logs/tom_tat_ket_qua_*.log` |
 
 Tên thư mục và tên file (người dùng chốt 27/11/2026): code nằm ở `scripts/1_thu_thap/` (thu thập, giai đoạn 2 của vòng đời),
 `scripts/2_spark_5_buoc/` (mỗi file `bN_…` là một bước của khung 5 bước kỹ thuật – mục 5), `scripts/3_bao_cao/` (trực quan hoá, giai đoạn 6);
@@ -91,7 +93,7 @@ Phần thu thập chạy bảng tra cứu không gian (một phần của Bướ
 | Bronze | `data/lake/bronze/` | `/mis5007/bronze` | CSV, GeoJSON | `source_system=<nguồn>/ingestion_date=<ngày>` | Bản ghi thô giữ nguyên giá trị (cả NoData, dòng tiêu đề Excel); chỉ thêm, không sửa; Spark đọc lần nạp mới nhất | `1b`, `1c` |
 | Silver | `data/lake/silver/` | `/mis5007/silver` | Parquet (Snappy) | `fact_dan_so_o_nam`, `fact_o_nam_khoang_cach`: `year`, `ma_quan`; `dim_o_luoi`, `o_luoi_tiep_can_2024`: `ma_quan`; `quarantine_records`, `excluded_records`: `nguon` | Dữ liệu đã kiểm tra, làm sạch, chuẩn hoá; vùng lỗi (nguyên văn) và vùng ngoài phạm vi (khoá tham chiếu) | Spark Bước 2, 3 |
 | Gold | `data/lake/gold/` | `/mis5007/gold` | Parquet (Snappy) | `fact_health_access_yearly`: `year`; `fact_khoang_cach_o_2024`: `ma_quan`; bảng nhỏ: 1 file | KPI, ma trận khoảng cách, vùng lõm, điểm đặt mới, dự báo 2030 (file riêng) | Spark Bước 5 (tính ở Bước 4) |
-| Kết quả báo cáo | `outputs/tables/<thư mục nội dung>/`, `outputs/figures/` | – | CSV, PNG | thư mục `1_du_lieu_nguon`, `2_chat_luong`, `3_mo_ta_kpi`, `4_chan_doan`, `5_khuyen_nghi`, `6_du_bao`, `7_kiem_chung`, `luoi_100m` | Bản CSV của Gold và các bảng QA, hình | Spark Bước 5, `09` |
+| Kết quả báo cáo | `outputs/tables/<thư mục nội dung>/`, `outputs/figures/` | – | CSV, PNG | thư mục `1_du_lieu_nguon`, `2_chat_luong`, `3_mo_ta_kpi`, `4_chan_doan`, `5_khuyen_nghi`, `6_du_bao`, `7_kiem_chung`, `luoi_100m` | Bản CSV của Gold và các bảng QA, hình | Spark Bước 5, `bao_cao.py` |
 
 `ma_quan` là mã quận không dấu (`hai_chau`, `thanh_khe`, `son_tra`, `ngu_hanh_son`, `lien_chieu`, `cam_le`, `hoa_vang`) –
 tên thư mục phân vùng không nên có dấu tiếng Việt. Không đặt `HDFS_URI` thì ba tầng nằm trên máy; đặt `HDFS_URI` thì đọc và ghi trên HDFS.
@@ -114,6 +116,23 @@ tên thư mục phân vùng không nên có dấu tiếng Việt. Không đặt 
 gửi bảng CSV vào hàng chờ bằng `nc.xuat(...)` và bảng Gold bằng `nc.gold(...)`; Bước 5 ghi một lần. Nhờ vậy đối soát với bộ số đã chốt
 (cuối Bước 4) chạy **trước** khi ghi. Tầng Silver không dồn về Bước 5: bảng cách ly ghi ở Bước 2 như khung quy định, bảng sạch ghi cuối Bước 3
 để Bước 4 đọc từ Parquet đã nén thay vì tính lại cả chuỗi từ 3 triệu dòng CSV, và để còn dữ liệu sạch nếu chạy hỏng giữa chừng.
+
+**Cách tổ chức code (14/12/2026).**
+- Mỗi file `bN_…` (cả `b4_khuyen_nghi.py`, `b4_du_bao.py`) có hàm `chay(nc, …)` ở **cuối file**. Đây là **mục lục** của bước:
+  gọi các hàm nhỏ theo đúng thứ tự chạy (chú thích đánh số mục, ví dụ 2.1 … 2.9 trong `b2`, 4.1 … 4.5 trong `b4_tong_hop.py`),
+  rồi trả kết quả cho bước sau dưới dạng `dict` (trừ `b5_ghi.py`, bước cuối).
+- Các hàm nhỏ nhận `nc` (đối tượng `NguCanh` của `spark_chung.py`) làm tham số đầu tiên, thay vì là hàm lồng bên trong `chay`.
+  Các file ngoài Spark (`1b`, `1c`, `bao_cao.py`, `tom_tat_ket_qua.py`) theo cùng cách, với hàm mục lục tên `main()`.
+- Hằng số dùng chung chỉ nằm ở `common.py`:
+  - `MAIN_M`, `WHITE_M`: ngưỡng 3 km và 5 km đổi ra mét.
+  - `NHOM_PHUONG`, `NHOM_DONG_BANG`, `NHOM_MIEN_NUI`: tên 3 nhóm địa bàn.
+  - `BBOX1K`: hộp bao mở rộng cho lưới 1 km.
+  - `ty_le_pct`: tỷ lệ phần trăm có trọng số (pandas).
+- `NguCanh` có thêm ba hàm thay cho các đoạn code lặp:
+  - `dung_luong`: số byte và số file `part-*` của một bảng.
+  - `xoa`: xoá thư mục thử nghiệm.
+  - `chuoi_ke_hoach`: kế hoạch thực thi dạng chuỗi, dùng khi đo Parquet/CSV.
+- Đợt sắp xếp này không đổi kết quả và không đổi số job Spark (`logs/kiem_chung_toi_uu_code_20261214.log`).
 
 ### Bước 1 · Đọc
 
@@ -178,7 +197,7 @@ Toạ độ đổi sang UTM 49N bằng công thức Krüger viết thuần numpy
 
 - KPI tính bằng `groupBy` (phép biến đổi rộng, có shuffle; `spark.sql.shuffle.partitions = 16`). Phân vị có trọng số dân (p50, p95)
   tính bằng hàm cửa sổ cộng dồn: giá trị nhỏ nhất mà dân luỹ kế ≥ q × tổng dân – cùng định nghĩa với `common.wquantile`. Từ 27/11/2026
-  p50 và p95 của cùng một biến tính trong **một** lần quét cửa sổ (`phan_vi(df, by, v, kc_trung_vi_m=0.5, kc_p95_m=0.95)`) thay vì hai lần.
+  p50 và p95 của cùng một biến tính trong **một** lần quét cửa sổ (`phan_vi(nc, df, by, "dist_m", kc_trung_vi_m=0.5, kc_p95_m=0.95)`) thay vì hai lần.
 - KPI theo nhóm viết thêm một lần bằng Spark SQL trên temp view và đối soát với DataFrame API (lệch 0).
 - Vùng lõm: Spark lọc ô cách trạm > 3 km hoặc cần > 20 phút (vài nghìn ô), driver gom cụm bằng `scipy.ndimage`.
 - Điểm đặt mới: Spark chọn ứng viên (ô đông dân nhất mỗi khối 3 × 3 ô bằng `row_number` trên cửa sổ), driver chạy tham lam bao phủ tối đa.
@@ -299,6 +318,8 @@ Bản thiết kế có vài điểm không khớp dữ liệu của dự án. C�
 | p50 và p95 tính trong một lần quét cửa sổ | Mỗi lần quét cửa sổ là một lần shuffle + sắp xếp; gộp các mức q của cùng một biến giảm số lần quét từ 25 xuống 15 | Không |
 | Giải phóng bộ nhớ đệm của bảng thô cuối Bước 2 | Các bước sau chỉ dùng bảng sạch; bớt RAM, quan trọng khi executor YARN chỉ có 1 GB | Phải `count()` các bảng sạch trước khi giải phóng |
 | Driver giải bài toán tổ hợp (Dijkstra, tham lam, gom cụm) | Spark thu gọn dữ liệu trước (vài nghìn ô chưa phủ, 5.894 ứng viên); bài toán lặp kiểu tham lam không song song hoá tốt | Phần này chạy trên một máy |
+| Mỗi file một hàm mục lục, hàm nhỏ, hằng số dùng chung ở `common.py` (14/12/2026) | Người mới đọc mục lục trước, cần chi tiết mới mở từng hàm; sửa ngưỡng ở một chỗ. Kết quả và số job Spark không đổi (`logs/kiem_chung_toi_uu_code_20261214.log`) | Tổng số dòng code tăng 27% (mỗi dòng một lệnh, mỗi dòng một chú thích) |
+| Màn hình tóm tắt tự kiểm tra cuối mỗi lần chạy (`tom_tat_ket_qua.py`) | Bỏ việc mở tay 10 nơi sau mỗi lần chạy; kết luận rõ `SẴN SÀNG DEMO` / `CHƯA SẴN SÀNG` | Khi cố ý đổi dữ liệu, 34 phép so với bộ số 19/11/2026 sẽ `LỆCH`, nên kết luận là `CHƯA SẴN SÀNG` cho tới khi chốt bộ tham chiếu mới |
 
 ## 8. Hạ tầng Docker (tuỳ chọn – trình diễn HDFS, YARN, JupyterLab)
 
@@ -354,6 +375,8 @@ cùng một code chạy được phân tán, không phải đo tăng tốc. Tr�
 | Spark thực thi truy vấn thế nào | `logs/plan_kpi_2024.txt`, `logs/plan_kpi_sql_2024.txt`, `logs/plan_pruning_2024.txt` |
 | Ý nghĩa từng bảng, từng trường | `7_kiem_chung/tu_dien_du_lieu.csv` |
 | Con số nào dùng trong báo cáo, lấy từ đâu | `7_kiem_chung/so_lieu_chot.csv` |
+| Lần chạy mới nhất đã dùng được chưa | Màn hình tóm tắt cuối `chay_toan_bo.sh`; `logs/tom_tat_ket_qua_<giờ UTC>.log` |
+| Đợt tối ưu code 14/12/2026 có đổi kết quả không | `logs/kiem_chung_toi_uu_code_20261214.log` |
 
 ## 10. Hạn chế đã biết
 
@@ -369,5 +392,10 @@ cùng một code chạy được phân tán, không phải đo tăng tốc. Tr�
 - Pipeline mới đã chạy thử trên macOS 26 (Apple Silicon): trên máy (`local[*]`), trên cụm Docker với HDFS, và với executor trên YARN.
   Cụm YARN chỉ có một NodeManager trên một máy nên không đo được tăng tốc; với máy ảo Docker 7,7 GB RAM, cụm dùng tới 7.387 MiB lúc đỉnh
   (mục 8) – nên tăng RAM cho Docker Desktop nếu chạy YARN thường xuyên.
+- `hdfs_yarn_cli.sh truoc` đưa mọi ngày nạp Bronze lên HDFS, dù Spark chỉ đọc ngày mới nhất. Ngày 27/11/2026 có 2 ngày nạp được đưa lên,
+  chiếm 290,9 MiB (`logs/hdfs_yarn_cli_sau_20261127T010000Z.log`).
+- Trên máy, mỗi ngày chạy thêm một ngày nạp Bronze 145,5 MiB (`logs/kiem_chung_toi_uu_code_20261214.log` mục 6). Chưa có quy trình dọn;
+  khuyến nghị ở báo cáo mục 5.4.
+- Tên cột và nhãn ghi cứng chữ "3 km", nên chưa đổi ngưỡng chính `MAIN_KM` an toàn được (báo cáo mục 5.4).
 
 Bảng giả định đầy đủ A1–A18 nằm trong [CLAUDE.md](../CLAUDE.md).
