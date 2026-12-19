@@ -36,12 +36,11 @@ from shapely.ops import linemerge, polygonize, unary_union  # ghép đường, t
 import sys  # danh sách thư mục Python tìm module
 from pathlib import Path  # làm việc với đường dẫn
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "chung"))  # thêm scripts/chung/ để import được common.py, hinh_hoc.py
-from common import (bang, RAW, REF, BRONZE, BBOX, BBOX1K, BASE_YEAR, CRS_M, DISTRICTS, SPEED_KMH,  # tham số dùng chung
-                    get_logger, register, save_csv, today_utc, norm_name, bronze_moi_nhat)  # hàm tiện ích
+from common import (bang, RAW, REF, BRONZE, BBOX, BBOX1K, BASE_YEAR, CRS_M, DISTRICTS, SPEED_KMH, NGAY,  # tham số dùng chung, ngày nạp
+                    get_logger, register, save_csv, norm_name, bronze_moi_nhat)  # hàm tiện ích
 
 S = "1c_tra_cuu_khong_gian"  # tên bước
 log = get_logger(S)  # bộ ghi log
-NGAY = today_utc()  # ngày nạp
 DICH = BRONZE / "source_system=tra_cuu_khong_gian" / f"ingestion_date={NGAY}"  # thư mục Bronze đích
 to_m = Transformer.from_crs("EPSG:4326", CRS_M, always_xy=True)  # bộ đổi toạ độ kinh/vĩ độ -> mét UTM 49N
 
@@ -125,6 +124,19 @@ def khop(ref, cand, ham_quan):  # so khớp 56 xã với một nguồn theo (tê
     return out  # trả từ điển kết quả
 
 
+def chon_hinh_hoc(chinh, osm, gadm):  # lấy hình học của nguồn chính; nguồn chính thiếu xã này thì lấy nguồn kia (dự phòng)
+    nguon = [(osm, "OSM 2024-12-31"), (gadm, "GADM 4.1")]  # mỗi nguồn: hình học của xã (None nếu thiếu), nhãn nguồn
+    (g1, ten1), (g2, ten2) = nguon if chinh == "OSM" else reversed(nguon)  # nguồn chính đứng trước
+    return (g1, ten1) if g1 is not None else (g2, f"{ten2} (du phong)")  # hình học, nhãn nguồn
+
+
+def do_trung_khop(osm, gadm):  # độ trùng khớp của hai nguồn (IoU = diện tích giao / diện tích hợp); rỗng nếu thiếu một nguồn
+    if osm is None or gadm is None:  # không đủ hai nguồn để so
+        return np.nan  # rỗng
+    a, b = sang_met(osm), sang_met(gadm)  # đổi sang mét
+    return round(a.intersection(b).area / a.union(b).area, 3)  # 1 = trùng hoàn toàn
+
+
 def ranh_gioi(ref):  # chọn ranh giới cho 56 xã và ghi bảng QA
     osm, gadm = doc_osm(), doc_gadm()  # đọc hai nguồn
     m_osm = khop(ref, osm, lambda s: key(str(s).replace("Quận ", "").replace("Huyện ", "")))  # khớp với OSM
@@ -135,18 +147,11 @@ def ranh_gioi(ref):  # chọn ranh giới cho 56 xã và ghi bảng QA
     for _, r in ref.iterrows():  # duyệt 56 xã theo thứ tự danh mục
         go = m_osm[r.ma_tram].geom if r.ma_tram in m_osm else None  # hình học OSM (nếu có)
         gg = m_gadm[r.ma_tram].geom if r.ma_tram in m_gadm else None  # hình học GADM (nếu có)
-        if chinh == "OSM":  # nguồn chính OSM
-            g, src = (go, "OSM 2024-12-31") if go is not None else (gg, "GADM 4.1 (du phong)")  # dùng OSM, thiếu thì GADM
-        else:  # nguồn chính GADM
-            g, src = (gg, "GADM 4.1") if gg is not None else (go, "OSM 2024-12-31 (du phong)")  # dùng GADM, thiếu thì OSM
-        iou = np.nan  # độ trùng khớp hai nguồn (giao / hợp)
-        if go is not None and gg is not None:  # có cả hai nguồn
-            a, b = sang_met(go), sang_met(gg)  # đổi sang mét
-            iou = a.intersection(b).area / a.union(b).area  # tỷ lệ diện tích giao trên hợp
+        g, src = chon_hinh_hoc(chinh, go, gg)  # hình học dùng cho xã này, nhãn nguồn
         dt = sang_met(g).area / 1e6 if g is not None else np.nan  # diện tích km² trên UTM 49N
         qa.append(dict(ma_tram=r.ma_tram, ten_xa_phuong=r.ten_day_du, quan_huyen=r.quan_huyen,  # dòng QA của xã
                        co_osm=go is not None, co_gadm=gg is not None, nguon_dung=src if g is not None else "THIEU",  # (tiếp) nguồn
-                       dien_tich_km2=round(dt, 3), iou_osm_gadm=round(iou, 3) if iou == iou else np.nan,  # (tiếp) diện tích, IoU
+                       dien_tich_km2=round(dt, 3), iou_osm_gadm=do_trung_khop(go, gg),  # (tiếp) diện tích, IoU
                        osm_id=int(m_osm[r.ma_tram].osm_id) if r.ma_tram in m_osm else None,  # (tiếp) mã OSM
                        gadm_id=m_gadm[r.ma_tram].gid if r.ma_tram in m_gadm else None))  # (tiếp) mã GADM
         if g is not None:  # có ranh giới

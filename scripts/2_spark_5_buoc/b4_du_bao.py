@@ -20,7 +20,7 @@ import warnings  # tắt cảnh báo hội tụ của statsmodels
 import numpy as np  # tính toán mảng
 import pandas as pd  # bảng dữ liệu
 
-from common import BASE_YEAR, YEARS, PROJ_YEARS, FORECAST_YEAR, MAIN_M, WHITE_M  # tham số dùng chung
+from common import BASE_YEAR, YEARS, PROJ_YEARS, FORECAST_YEAR, MAIN_M, WHITE_M, MK, WK, CK  # tham số dùng chung
 
 S = "b4_du_bao"  # tên phần ghi trong sổ run_manifest
 B, FY = BASE_YEAR, FORECAST_YEAR  # năm hiện trạng, năm đích dự báo
@@ -198,41 +198,41 @@ def du_bao_2030(nc, chuoi, chon_d, bien_do, o30, xa):  # dự báo song song the
     return fc, tt  # bảng dự báo theo xã, thông tin xã
 
 
-# ======================= 4. TIẾP CẬN 2030 (giữ 56 trạm, A9) =======================
-def chi_so_xa_2030(ma, d):  # một dòng tiếp cận 3 km năm 2024 và 2030 của một xã (d = các ô của xã)
-    trong = d.dist_m <= MAIN_M  # ô trong 3 km
-    return {"ma_tram": ma, f"ty_le_3km_{B}": 100 * d.loc[trong, "pop"].sum() / d["pop"].sum(),  # % trong 3 km năm 2024
-            "ty_le_3km_2030": 100 * d.loc[trong, "pop_2030"].sum() / d.pop_2030.sum(),  # % năm 2030
-            f"ty_le60_3km_{B}": 100 * d.loc[trong, "pop60"].sum() / d["pop60"].sum(),  # % dân 60+ năm 2024
-            "ty_le60_3km_2030": 100 * d.loc[trong, "pop60_2030"].sum() / d.pop60_2030.sum(),  # % dân 60+ năm 2030
-            f"dan_ngoai_3km_{B}": d.loc[~trong, "pop"].sum(), "dan_ngoai_3km_2030": d.loc[~trong, "pop_2030"].sum(),  # dân ngoài 3 km
-            f"dan_tren_5km_{B}": d.loc[d.dist_m > WHITE_M, "pop"].sum(),  # dân > 5 km năm 2024
-            "dan_tren_5km_2030": d.loc[d.dist_m > WHITE_M, "pop_2030"].sum(),  # dân > 5 km năm 2030
-            "dan60_ngoai_3km_2030": d.loc[~trong, "pop60_2030"].sum()}  # 60+ ngoài 3 km
+# ======================= 4. TIẾP CẬN 2030 (giữ các trạm hiện nay, A9) =======================
+def chi_so_xa_2030(ma, d):  # một dòng tiếp cận (theo ngưỡng chính) năm 2024 và 2030 của một xã (d = các ô của xã)
+    trong = d.dist_m <= MAIN_M  # ô trong ngưỡng chính
+    return {"ma_tram": ma, f"ty_le_{MK}km_{B}": 100 * d.loc[trong, "pop"].sum() / d["pop"].sum(),  # % trong ngưỡng chính năm 2024
+            f"ty_le_{MK}km_2030": 100 * d.loc[trong, "pop_2030"].sum() / d.pop_2030.sum(),  # % năm 2030
+            f"ty_le60_{MK}km_{B}": 100 * d.loc[trong, "pop60"].sum() / d["pop60"].sum(),  # % dân 60+ năm 2024
+            f"ty_le60_{MK}km_2030": 100 * d.loc[trong, "pop60_2030"].sum() / d.pop60_2030.sum(),  # % dân 60+ năm 2030
+            f"dan_ngoai_{MK}km_{B}": d.loc[~trong, "pop"].sum(), f"dan_ngoai_{MK}km_2030": d.loc[~trong, "pop_2030"].sum(),  # dân ngoài ngưỡng
+            f"dan_tren_{WK}km_{B}": d.loc[d.dist_m > WHITE_M, "pop"].sum(),  # dân vùng trắng năm 2024
+            f"dan_tren_{WK}km_2030": d.loc[d.dist_m > WHITE_M, "pop_2030"].sum(),  # dân vùng trắng năm 2030
+            f"dan60_ngoai_{MK}km_2030": d.loc[~trong, "pop60_2030"].sum()}  # 60+ ngoài ngưỡng chính
 
 
-def tiep_can_2030(nc, g, o30, fc, tt):  # tiếp cận 3 km năm 2030 (dự báo) -> access_2030_change.csv, access_2030_total.csv, Gold
+def tiep_can_2030(nc, g, o30, fc, tt):  # tiếp cận theo ngưỡng chính năm 2030 (dự báo) -> access_2030_change.csv, access_2030_total.csv, Gold
     gg = g.merge(o30[["cell_id", "w30", "w60_30"]], on="cell_id", how="left").fillna({"w30": 0, "w60_30": 0})  # ô + số chiếu 2030
     for wc, tc, out in (("w30", "dan_2030", "pop_2030"), ("w60_30", "dan60_2030", "pop60_2030")):  # dân và dân 60+
         s_ = gg.groupby("ma_tram")[wc].transform("sum")  # tổng số chiếu của xã
         gg[out] = gg[wc] / s_ * gg.ma_tram.map(fc.set_index("ma_tram")[tc])  # phân bổ tổng dự báo của xã theo tỷ trọng ô
     ac = pd.DataFrame([chi_so_xa_2030(ma, d) for ma, d in gg.groupby("ma_tram")])  # bảng theo xã
-    ac["thay_doi_pp"] = ac.ty_le_3km_2030 - ac[f"ty_le_3km_{B}"]  # thay đổi (điểm %)
-    ac["thay_doi_60_pp"] = ac.ty_le60_3km_2030 - ac[f"ty_le60_3km_{B}"]  # thay đổi 60+
+    ac["thay_doi_pp"] = ac[f"ty_le_{MK}km_2030"] - ac[f"ty_le_{MK}km_{B}"]  # thay đổi (điểm %)
+    ac["thay_doi_60_pp"] = ac[f"ty_le60_{MK}km_2030"] - ac[f"ty_le60_{MK}km_{B}"]  # thay đổi 60+
     ac = tt.merge(ac, on="ma_tram").round(2)  # gắn thông tin xã, làm tròn
     ac["giam_tiep_can"] = ac.thay_doi_pp < -0.05  # xã giảm tiếp cận
-    nc.xuat("access_2030_change.csv", ac, S, note="tiep can 3 km 2030 (du bao, giu 56 tram, A9)")  # vào hàng chờ
-    trong, xa5 = gg.dist_m <= MAIN_M, gg.dist_m > WHITE_M  # ô trong 3 km; ô cách trên 5 km
-    tot = {f"ty_le_3km_{B}": 100 * gg.loc[trong, "pop"].sum() / gg["pop"].sum(),  # toàn 56 xã
-           "ty_le_3km_2030": 100 * gg.loc[trong, "pop_2030"].sum() / gg.pop_2030.sum(),  # (tiếp)
-           "ty_le60_3km_2030": 100 * gg.loc[trong, "pop60_2030"].sum() / gg.pop60_2030.sum(),  # (tiếp)
-           f"dan_tren_5km_{B}": gg.loc[xa5, "pop"].sum(), "dan_tren_5km_2030": gg.loc[xa5, "pop_2030"].sum(),  # (tiếp)
-           "dan60_tren_5km_2030": gg.loc[xa5, "pop60_2030"].sum(), "so_xa_giam": int(ac.giam_tiep_can.sum())}  # (tiếp)
-    nc.xuat("access_2030_total.csv", pd.DataFrame([tot]).round(2), S, note="tiep can 3 km toan 56 xa 2030 (du bao)")  # vào hàng chờ
+    nc.xuat("access_2030_change.csv", ac, S, note=f"tiep can {CK} 2030 (du bao, giu cac tram hien nay, A9)")  # vào hàng chờ
+    trong, xa5 = gg.dist_m <= MAIN_M, gg.dist_m > WHITE_M  # ô trong ngưỡng chính; ô vùng trắng
+    tot = {f"ty_le_{MK}km_{B}": 100 * gg.loc[trong, "pop"].sum() / gg["pop"].sum(),  # toàn 56 xã
+           f"ty_le_{MK}km_2030": 100 * gg.loc[trong, "pop_2030"].sum() / gg.pop_2030.sum(),  # (tiếp)
+           f"ty_le60_{MK}km_2030": 100 * gg.loc[trong, "pop60_2030"].sum() / gg.pop60_2030.sum(),  # (tiếp)
+           f"dan_tren_{WK}km_{B}": gg.loc[xa5, "pop"].sum(), f"dan_tren_{WK}km_2030": gg.loc[xa5, "pop_2030"].sum(),  # (tiếp)
+           f"dan60_tren_{WK}km_2030": gg.loc[xa5, "pop60_2030"].sum(), "so_xa_giam": int(ac.giam_tiep_can.sum())}  # (tiếp)
+    nc.xuat("access_2030_total.csv", pd.DataFrame([tot]).round(2), S, note=f"tiep can {CK} toan 56 xa 2030 (du bao)")  # vào hàng chờ
     gold = fc.merge(ac.drop(columns=["ten_day_du", "quan_huyen", "loai_dv"]), on="ma_tram")  # dự báo + tiếp cận theo xã
-    nc.gold(nc.tao_df(gold).coalesce(1), "gold/fact_access_forecast_2030")  # Gold dự báo (file riêng) vào hàng chờ
-    nc.log.info("4. Tiep can 3 km: %d %.2f%% -> 2030 %.2f%% (du bao); so xa giam: %d", B, tot[f"ty_le_3km_{B}"],  # in
-                tot["ty_le_3km_2030"], tot["so_xa_giam"])  # (tiếp)
+    nc.gold_nho(gold, "gold/fact_access_forecast_2030")  # Gold dự báo (file riêng) vào hàng chờ
+    nc.log.info("4. Tiep can %s: %d %.2f%% -> 2030 %.2f%% (du bao); so xa giam: %d", CK, B, tot[f"ty_le_{MK}km_{B}"],  # in
+                tot[f"ty_le_{MK}km_2030"], tot["so_xa_giam"])  # (tiếp)
 
 
 # ======================= MỤC LỤC CỦA PHẦN 4.4 =======================

@@ -19,8 +19,8 @@ import re  # biểu thức chính quy (đọc kế hoạch thực thi)
 import numpy as np  # tính toán mảng
 import pandas as pd  # bảng dữ liệu
 
-from common import (bang, LOGS, BASE_YEAR, YEARS, MAIN_M, NHOM_PHUONG, NHOM_DONG_BANG, NHOM_MIEN_NUI,  # tham số dùng chung
-                    norm_name, register, save_csv)  # (tiếp) hàm dùng chung
+from common import (bang, LOGS, BASE_YEAR, YEARS, MAIN_M, MK, CK, COT_TRONG, NHOM_PHUONG, NHOM_DONG_BANG, NHOM_MIEN_NUI,  # tham số dùng chung
+                    cau_hinh, doc, norm_name, register, save_csv)  # (tiếp) hàm dùng chung
 
 S = "b5_ghi"  # tên bước ghi trong sổ run_manifest
 B = BASE_YEAR  # năm hiện trạng
@@ -32,6 +32,9 @@ def chay(nc, d2, d3, d4):  # chạy Bước 5; d2/d3/d4 = kết quả Bước 2/
     for df, ten, part in nc.gold_cho:  # từng bảng Gold trong hàng chờ
         nc.ghi(df, ten, part)  # ghi Parquet nén Snappy (chia thư mục nếu có cột phân vùng)
     log.info("5. Ghi %d bang Gold (Parquet, Snappy)", len(nc.gold_cho))  # in
+    for ten in nc.gold_xoa:  # bảng Gold lần này rỗng (ví dụ không cần thêm điểm nào)
+        nc.xoa(f"{nc.goc}/{ten}")  # xoá bản cũ để không ai đọc nhầm số của lần chạy trước
+        log.info("5. Xoa bang Gold %s cua lan chay truoc: lan nay khong co dong nao", ten)  # in
     # ================= 5.2 GHI BẢNG CSV =================
     for ten, (pdf, script, note) in nc.csv_cho.items():  # từng bảng CSV trong hàng chờ
         save_csv(pdf, bang(ten), script, note=note)  # ghi CSV (utf-8-sig cho Excel) và đăng ký vào run_manifest.csv
@@ -77,13 +80,13 @@ def xuat_luoi(nc, d3, goc):  # xuất lưới 100 m ra CSV (đọc bằng Excel)
 
 
 # ======================= 5.4 ĐO PARQUET PHÂN VÙNG SO VỚI CSV =======================
-def truy_van(nc, df, xa):  # truy vấn nghiệp vụ dùng để đo: % dân trong 3 km theo nhóm địa bàn, năm 2024
+def truy_van(nc, df, xa):  # truy vấn nghiệp vụ dùng để đo: % dân trong ngưỡng chính theo nhóm địa bàn, năm 2024
     F = nc.F  # hàm cột Spark
-    trong_3km = F.sum(F.when(F.col("dist_m") <= MAIN_M, F.col("pop")).otherwise(0.0)) / F.sum("pop") * 100  # tỷ lệ (%)
+    trong_nguong = F.sum(F.when(F.col("dist_m") <= MAIN_M, F.col("pop")).otherwise(0.0)) / F.sum("pop") * 100  # tỷ lệ (%)
     return (df.filter((F.col("year") == B) & (F.col("pop") > 0))  # lọc (phép biến đổi hẹp)
             .join(F.broadcast(xa), "ma_tram")  # broadcast hash join với bảng xã nhỏ
             .groupBy("nhom")  # gom nhóm (phép biến đổi rộng)
-            .agg(trong_3km.alias("ty_le_trong_3km_pct")))  # tỷ lệ
+            .agg(trong_nguong.alias(COT_TRONG)))  # tỷ lệ
 
 
 def ban_sao_csv(nc, fact):  # ghi hai bản sao CSV của bảng sự kiện (phẳng; chia thư mục theo năm) và đọc lại với schema khai báo
@@ -119,7 +122,7 @@ def mot_phuong_an(nc, ma, mt, dd, pv, df, path, xa, chuan, n_sau_loc):  # chạy
     plan = nc.chuoi_ke_hoach(truy_van(nc, df, xa))  # kế hoạch thực thi (AQE bật)
     spark.conf.set("spark.sql.adaptive.enabled", "false")  # tắt AQE để đọc chỉ số trên kế hoạch vật lý cuối
     q2 = truy_van(nc, df, xa)  # dựng lại truy vấn
-    res = q2.toPandas().set_index("nhom")["ty_le_trong_3km_pct"]  # chạy và lấy kết quả
+    res = q2.toPandas().set_index("nhom")[COT_TRONG]  # chạy và lấy kết quả
     so_file, byte_q, dong_q = chi_so_quet(q2)  # chỉ số quét
     spark.conf.set("spark.sql.adaptive.enabled", "true")  # bật lại AQE
     dl, nf = nc.dung_luong(path)  # dung lượng cả bảng (10 năm)
@@ -135,9 +138,8 @@ def mot_phuong_an(nc, ma, mt, dd, pv, df, path, xa, chuan, n_sau_loc):  # chạy
                 partition_filters=f"[{pf.group(1)}]" if pf else "", pushed_filters=f"[{pu.group(1)}]" if pu else "",  # (tiếp)
                 loai_join=join, so_exchange=len(re.findall(r"^\(\d+\) Exchange", plan, flags=re.M)),  # (tiếp)
                 doc_qua_bo_nho_dem="InMemoryTableScan" in cay,  # (tiếp)
-                ty_le_3km_phuong=round(float(res.get(NHOM_PHUONG, np.nan)), 6),  # (tiếp) kết quả từng nhóm
-                ty_le_3km_dong_bang=round(float(res.get(NHOM_DONG_BANG, np.nan)), 6),  # (tiếp)
-                ty_le_3km_mien_nui=round(float(res.get(NHOM_MIEN_NUI, np.nan)), 6),  # (tiếp)
+                **{f"ty_le_{MK}km_{ten}": round(float(res.get(nhom, np.nan)), 6)  # (tiếp) kết quả từng nhóm, tên cột đi theo ngưỡng
+                   for ten, nhom in (("phuong", NHOM_PHUONG), ("dong_bang", NHOM_DONG_BANG), ("mien_nui", NHOM_MIEN_NUI))},  # (tiếp)
                 lech_voi_kpi_theo_nhom_spark=round(lech, 6), khop_kpi_theo_nhom_spark=lech <= 0.001)  # (tiếp)
     return dong, f"{'=' * 100}\n# {ma} - {mt}\n{'=' * 100}\n{plan}"  # dòng kết quả, kế hoạch có tiêu đề
 
@@ -149,7 +151,7 @@ def do_dinh_dang(nc):  # cùng một truy vấn KPI trên 4 cách lưu: đếm f
     fact = nc.doc("silver/fact_o_nam_khoang_cach")  # đọc bảng sự kiện
     xa = nc.doc("silver/dim_xa").select("ma_tram", "nhom")  # bảng xã nhỏ
     fact_csv, p_csv, fact_csvp, p_csvp = ban_sao_csv(nc, fact)  # hai bản sao CSV
-    chuan = pd.read_csv(bang("kpi_theo_nhom_spark.csv"), encoding="utf-8-sig").set_index("nhom")["ty_le_trong_3km_pct"]  # kết quả chuẩn
+    chuan = doc("kpi_theo_nhom_spark.csv").set_index("nhom")[COT_TRONG]  # kết quả chuẩn
     n_sau_loc = fact.filter((F.col("year") == B) & (F.col("pop") > 0)).count()  # số dòng sau lọc
     pa = [("P1", "Parquet chia thư mục theo năm và quận, đọc thẳng", "Parquet", True, fact, p_pq),  # 4 phương án
           ("P2", "CSV một thư mục phẳng (như Bronze)", "CSV", False, fact_csv, p_csv),  # (tiếp)
@@ -173,7 +175,7 @@ def do_dinh_dang(nc):  # cùng một truy vấn KPI trên 4 cách lưu: đếm f
     out["byte_quet_gap_bao_nhieu_lan_P1"] = (out.dung_luong_file_quet_byte / b1).round(2)  # so với P1
     out["ghi_chu"] = np.where(out.phuong_an == "P4",  # ghi chú P4
                               f"Đọc từ bộ nhớ đệm; lần nạp cache() trước đó đã quét cả bảng ({n_cache} dòng)", "")  # (tiếp)
-    save_csv(out, bang("so_sanh_parquet_csv.csv"), S, note=f"cung truy van KPI 3 km theo nhom nam {B} tren 4 cach luu")  # ghi CSV
+    save_csv(out, bang("so_sanh_parquet_csv.csv"), S, note=f"cung truy van KPI {CK} theo nhom nam {B} tren 4 cach luu")  # ghi CSV
     f = LOGS / f"plan_pruning_{B}.txt"  # file kế hoạch
     f.write_text(f"# Ke hoach thuc thi cua cung mot truy van tren 4 cach luu, Spark {spark.version}\n\n" + "\n".join(plans),  # ghi
                  encoding="utf-8")  # (tiếp)
@@ -188,7 +190,7 @@ def do_dinh_dang(nc):  # cùng một truy vấn KPI trên 4 cách lưu: đếm f
 
 # ======================= 5.5 TỔNG KẾT: QA VÀ ĐỐI SOÁT =======================
 def tong_ket(nc, d2):  # ghi qa_summary.csv và doi_soat_spark.csv (cuối Bước 5); d2 = kết quả Bước 2
-    qb = pd.read_csv(bang("qa_boundaries.csv"), encoding="utf-8-sig")  # QA ranh giới (bước 1c)
+    qb = doc("qa_boundaries.csv")  # QA ranh giới (bước 1c)
     nc.qa_them("Thiếu", "Danh sách trạm đủ 56 dòng", int(d2["dm"].count()), d2["dm"].count() == 56)  # QA
     co_ranh_gioi = qb.nguon_dung != "THIEU"  # xã có ranh giới
     nc.qa_them("Thiếu", "Xã có ranh giới", int(co_ranh_gioi.sum()), bool(co_ranh_gioi.all()))  # QA
@@ -210,9 +212,11 @@ def tong_ket(nc, d2):  # ghi qa_summary.csv và doi_soat_spark.csv (cuối Bư�
     save_csv(ds, bang("doi_soat_spark.csv"), S,  # ghi CSV
              note="bao toan so dong/tong dan, Spark SQL vs DataFrame, so voi bo so 19/11/2026")  # (tiếp)
     nc.log.info("QA: %d kiem tra, %d CAN XEM", len(qa), int((qa.dat == "CẦN XEM").sum()))  # in
-    for r in ds[ds.ket_qua != "ĐẠT"].itertuples():  # in từng phép lệch
+    for r in ds[ds.ket_qua == "LỆCH"].itertuples():  # in từng phép lệch
         nc.log.warning("LECH | %s | moi=%s doi_chieu=%s", r.phep_doi_soat, r.spark, r.pandas_hoac_nguon)  # dòng log
     nc.log.info("Doi soat: %d phep, %d LECH.", len(ds), int((ds.ket_qua == "LỆCH").sum()))  # dòng tổng kết
+    save_csv(pd.DataFrame(cau_hinh()), bang("tham_so_da_dung.csv"), S,  # ghi lại ngưỡng và file đầu vào của lần chạy này
+             note="tham so (tham_so.toml) va file tram dung de tinh cac bang ket qua")  # (tiếp)
 
 
 def ghi_thoi_gian(nc):  # ghi thời gian từng bước (gọi sau khi Bước 5 kết thúc để có đủ 5 dòng)

@@ -1,0 +1,34 @@
+﻿tham_so,mo_ta,gia_tri,mac_dinh,da_doi
+nguong_chinh_km,Ngưỡng chính (km),3,3,False
+nguong_so_sanh_km,Các mốc so sánh (km),2; 3; 5,2; 3; 5,False
+nguong_vung_trang_km,Ngưỡng vùng trắng (km),5,5,False
+thoi_gian_dat_phut,Thời gian đạt (phút),15,15,False
+thoi_gian_vung_lom_phut,Thời gian vùng lõm (phút),20,20,False
+so_diem_de_xuat,Số điểm đề xuất tối đa,10,10,False
+muc_tieu_phu_pct,Mục tiêu % dân trong ngưỡng chính (0 = không dùng),0,0,False
+tong_so_tram,Tổng số trạm mong muốn (0 = không dùng),0,0,False
+so_diem_khao_sat,Số điểm đưa đi khảo sát,5,5,False
+doc_toi_da_do,Dốc tối đa nơi khảo sát (độ),8,8,False
+cao_toi_da_m,Độ cao tối đa nơi khảo sát (m),150,150,False
+cach_duong_toi_da_m,Cách đường tối đa nơi khảo sát (m),50,50,False
+doi_diem_trong_m,Bán kính tìm đất quanh điểm khảo sát (m),300,300,False
+gom_khu_dan_m,Bán kính gom khu dân cần hỏi (m),500,500,False
+khoi_ung_vien_o,Cạnh khối chọn ứng viên (số ô 100 m),3,3,False
+toc_do_di_bo_kmh,Tốc độ đi bộ ra đường (km/h),5,5,False
+he_so_toc_do_xe_may,Hệ số tốc độ xe máy (1 = bảng tốc độ gốc),1,1,False
+mien_nui_doc_do,Xã miền núi: dốc trung bình trên (độ),5,5,False
+mien_nui_cao_m,Xã miền núi: cao trung bình trên (m),50,50,False
+dia_hinh_kho_doc_do,Địa hình khó: dốc trên (độ),8,8,False
+dia_hinh_kho_cao_m,Địa hình khó: cao trên (m),150,150,False
+dia_hinh_kho_he_so_vong,Địa hình khó: hệ số vòng đường trên,1.5,1.5,False
+dan_thua_moi_o,Dân cư phân tán: dưới số người mỗi ô,10,10,False
+dan_thua_moi_cum,Dân cư phân tán: dưới số người mỗi cụm,300,300,False
+gop_tram_so_cskcb,Gộp trạm: ứng viên khi có từ số CSKCB này,6,6,False
+gop_tram_ban_kinh_km,Gộp trạm: bán kính đếm CSKCB (km),2,2,False
+gop_tram_mat_phu_toi_da,Gộp trạm: số người tối đa bị đẩy ra ngoài ngưỡng chính,0,0,False
+gop_tram_kc_nhan_toi_da_km,Gộp trạm: trạm nhận cách tối đa (km),2,2,False
+gop_tram_tai_toi_da_pct,Gộp trạm: trạm nhận phục vụ tối đa (% trạm đông nhất hiện nay),100,100,False
+lech_dan_canh_bao_pct,Lệch tổng dân thì cảnh báo (±%),3,3,False
+lech_dan_chap_nhan_pct,Lệch tổng dân còn chấp nhận (±%),20,20,False
+location-tyt.xlsx,File toạ độ trạm y tế (mã nội dung),8504f8328bec,8504f8328bec,False
+danh-sach-cskcb.xlsx,File danh sách CSKCB (mã nội dung),7a81bf1b906c,7a81bf1b906c,False

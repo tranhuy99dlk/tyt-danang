@@ -6,6 +6,7 @@ __pycache__/
 .ipynb_checkpoints/
 .ruff_cache/
 *.part
+~$*
 
 # Dữ liệu nguồn tải lại được bằng scripts/1_thu_thap/1a_tai_du_lieu.sh
 # GADM: giấy phép không cho phân phối lại -> không bao giờ đưa lên kho

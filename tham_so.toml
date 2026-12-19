@@ -1,0 +1,77 @@
+# =============================================================================
+# THAM SỐ NGHIÊN CỨU – chỗ DUY NHẤT để đổi tham số, không cần sửa code.
+#   1. Sửa số sau dấu "=" rồi lưu file.        2. Bấm Cmd+Shift+B để chạy lại toàn bộ.
+# Tên cột, nhãn bảng, tiêu đề hình và điểm đề xuất tự đổi theo số bạn nhập.
+# Số lẻ viết bằng DẤU CHẤM (ví dụ 2.5), không ghi đơn vị hay dấu %. Xoá một dòng thì dự án dùng lại giá trị mặc định ghi ở cuối dòng.
+# Số trạm y tế ĐANG CÓ không nhập ở đây: thêm, bớt, dời trạm trong data/raw/location-tyt.xlsx.
+# Mỗi tham số là một GIẢ ĐỊNH của nghiên cứu: khi đổi, ghi lý do vào báo cáo.
+# =============================================================================
+
+
+# #############################################################################
+# PHẦN 1 – HAY DÙNG
+# #############################################################################
+
+# ---------- Khoảng cách (km, đường chim bay) ----------
+nguong_chinh_km = 3             # KPI chính "% dân trong ... km" và bán kính phủ của mỗi điểm đề xuất       | mặc định 3
+nguong_so_sanh_km = [2, 3, 5]   # các mốc tính kèm để so sánh; ngưỡng chính luôn được tự thêm vào           | mặc định [2, 3, 5]
+nguong_vung_trang_km = 5        # ở xa trạm hơn mức này là "vùng trắng"; không được nhỏ hơn ngưỡng chính     | mặc định 5
+
+# ---------- Thời gian đi xe máy (phút) ----------
+thoi_gian_dat_phut = 15         # KPI "% dân tới trạm trong ... phút"                                        | mặc định 15
+thoi_gian_vung_lom_phut = 20    # cần lâu hơn mức này là "vùng lõm"; không được nhỏ hơn dòng trên            | mặc định 20
+
+# ---------- Cần đặt thêm bao nhiêu điểm? Chọn MỘT trong ba cách ----------
+#   Cách A: tự ghi số điểm ở so_diem_de_xuat; hai dòng mục tiêu để 0.
+#   Cách B: ghi % dân cần đạt ở muc_tieu_phu_pct, ví dụ 99.8. Máy trả lời cần thêm mấy điểm, đặt ở đâu.
+#   Cách C: ghi tổng số trạm mong muốn ở tong_so_tram, ví dụ 60. Máy trả lời cần thêm mấy điểm, đặt ở đâu.
+# Dùng B hoặc C thì mọi điểm máy tìm ra đều vào file khảo sát và hình h7, h9; hai dòng so_diem_... không quyết định số điểm nữa.
+so_diem_de_xuat = 10            # cách A: số điểm tối đa mô hình tìm                                         | mặc định 10
+muc_tieu_phu_pct = 0            # cách B: % dân cần đạt trong ngưỡng chính; 0 = không dùng                   | mặc định 0
+tong_so_tram = 0                # cách C: tổng số trạm = đang có + đặt thêm; 0 = không dùng                  | mặc định 0
+so_diem_khao_sat = 5            # cách A: số điểm đầu đưa vào file khảo sát và vẽ lên hình h7, h9            | mặc định 5
+
+# ---------- Nơi tới khảo sát được ----------
+doc_toi_da_do = 8               # độ dốc tối đa (độ)                                                         | mặc định 8
+cao_toi_da_m = 150              # độ cao tối đa (mét)                                                        | mặc định 150
+cach_duong_toi_da_m = 50        # cách đường tối đa (mét)                                                    | mặc định 50
+
+# ---------- Gộp trạm: trạm nào nên gộp, tỷ lệ sau khi gộp, so với NQ 1251 (A15, A22) ----------
+#   Ứng viên: trạm có từ gop_tram_so_cskcb cơ sở khám chữa bệnh (CSKCB) trong gop_tram_ban_kinh_km quanh trạm.
+#   Máy xét lần lượt từng ứng viên, ít ảnh hưởng nhất trước, và chỉ gộp khi đạt CẢ BA điều kiện ở ba dòng cuối.
+#   Kết quả: 5_khuyen_nghi/phuong_an_gop_tram.csv (từng ứng viên) và so_sanh_gop_tram_nq1251.csv (tỷ lệ tính lại, so với NQ 1251).
+#   Đây là danh sách để RÀ SOÁT, không phải đề nghị đóng trạm: máy chỉ xét khoảng cách và số dân, chưa xét năng lực trạm (A16).
+gop_tram_so_cskcb = 6           # ứng viên gộp: trạm có từ bấy nhiêu CSKCB trong bán kính dòng dưới            | mặc định 6
+gop_tram_ban_kinh_km = 2        # bán kính đếm CSKCB quanh trạm (km)                                         | mặc định 2
+gop_tram_mat_phu_toi_da = 0     # điều kiện 1: gộp xong, tối đa bấy nhiêu người bị đẩy ra ngoài ngưỡng chính   | mặc định 0
+gop_tram_kc_nhan_toi_da_km = 2  # điều kiện 2: trạm nhận phần lớn dân của trạm bị gộp cách không quá (km)    | mặc định 2
+gop_tram_tai_toi_da_pct = 100   # điều kiện 3: trạm nhận phục vụ tối đa bấy nhiêu % số dân của trạm đông nhất hiện nay | mặc định 100
+
+
+# #############################################################################
+# PHẦN 2 – GIẢ ĐỊNH KHÁC: chỉ sửa khi muốn thử độ nhạy của kết quả. Mã A... là mã giả định trong CLAUDE.md.
+# #############################################################################
+
+# ---------- Tốc độ đi lại (A6) ----------
+he_so_toc_do_xe_may = 1         # nhân với tốc độ xe máy theo loại đường; 0.8 = chậm hơn 20% (mưa, đông xe)  | mặc định 1
+toc_do_di_bo_kmh = 5            # đoạn đi bộ từ nhà ra đường và từ đường vào trạm (km/h)                     | mặc định 5
+
+# ---------- Thế nào là xã miền núi (A7): vượt một trong hai mức ----------
+mien_nui_doc_do = 5             # độ dốc trung bình theo dân của xã (độ)                                     | mặc định 5
+mien_nui_cao_m = 50             # độ cao trung bình theo dân của xã (mét)                                    | mặc định 50
+
+# ---------- Vì sao dân ở xa trạm (A8) ----------
+dia_hinh_kho_doc_do = 8         # địa hình khó: dốc trên mức này (độ)                                        | mặc định 8
+dia_hinh_kho_cao_m = 150        # địa hình khó: cao trên mức này (mét)                                       | mặc định 150
+dia_hinh_kho_he_so_vong = 1.5   # địa hình khó: đường đi dài hơn đường chim bay trên mức này (lần)           | mặc định 1.5
+dan_thua_moi_o = 10             # dân cư phân tán: trung bình dưới mức này (người mỗi ô 100 m)               | mặc định 10
+dan_thua_moi_cum = 300          # dân cư phân tán: cả cụm dưới mức này (người)                               | mặc định 300
+
+# ---------- Cách mô hình chọn điểm và cách tìm đất (A10, A19) ----------
+khoi_ung_vien_o = 3             # mỗi khối bao nhiêu ô 100 m mỗi cạnh lấy một ứng viên; nhỏ hơn thì kỹ hơn   | mặc định 3
+doi_diem_trong_m = 300          # tìm đất trong bán kính này quanh điểm khảo sát (mét)                       | mặc định 300
+gom_khu_dan_m = 500             # bán kính gom nhà dân thành một khu dân cần hỏi (mét)                       | mặc định 500
+
+# ---------- Kiểm tra tổng dân WorldPop so với số liệu chính thức (A11, chỉ cảnh báo) ----------
+lech_dan_canh_bao_pct = 3       # lệch quá mức này thì ghi "CẦN XEM" (± %)                                   | mặc định 3
+lech_dan_chap_nhan_pct = 20     # lệch trung bình tối đa còn chấp nhận (± %); không nhỏ hơn dòng trên        | mặc định 20

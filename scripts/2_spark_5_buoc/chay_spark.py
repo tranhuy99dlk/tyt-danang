@@ -26,12 +26,15 @@ import b2_kiem_tra_lam_sach  # Bước 2 · Kiểm tra & làm sạch
 import b3_bien_doi  # Bước 3 · Biến đổi
 import b4_tong_hop  # Bước 4 · Tổng hợp
 import b5_ghi  # Bước 5 · Ghi
+from common import dung_neu_bronze_cu  # chặn trường hợp sửa file Excel mà chưa nạp lại Bronze
 from spark_chung import NguCanh  # ngữ cảnh chạy (SparkSession + hàm đọc/ghi + đo thời gian)
 
 
 def main():  # hàm chính
+    dung_neu_bronze_cu()  # sửa file trạm hoặc file CSKCB mà chưa chạy lại bước 1b thì dừng, nhắc chạy toàn bộ
     nc = NguCanh("spark_5_buoc")  # tạo phiên Spark và ngữ cảnh
     try:  # bảo đảm luôn dừng Spark dù có lỗi
+        nc.dung_neu_hdfs_cu()  # chạy trên cụm mà quên đưa Bronze mới lên HDFS thì dừng, nhắc chạy task Docker 2
         with nc.buoc(1, "Doc", "doc Bronze voi schema tuong minh"):  # Bước 1
             d1 = b1_doc.chay(nc)  # bảng thô
         with nc.buoc(2, "Kiem tra & lam sach", "Null, kieu, mien gia tri, trung; quarantine / excluded"):  # Bước 2

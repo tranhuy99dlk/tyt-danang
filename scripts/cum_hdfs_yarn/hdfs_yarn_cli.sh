@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# HDFS CLI + YARN CLI cho cụm Docker của dự án: đưa tầng Bronze lên HDFS, liệt kê các tầng, ghi trạng thái cụm.
+# HDFS CLI + YARN CLI cho cụm Docker của dự án: đưa lần nạp Bronze mới nhất lên HDFS, liệt kê các tầng, ghi trạng thái cụm.
 # Chạy TRÊN MÁY (không phải trong container), sau khi cụm đã lên:
 #     docker compose -f docker/docker-compose.yml up -d
-#     bash scripts/cum_hdfs_yarn/hdfs_yarn_cli.sh truoc    # trước khi chạy Spark: tạo thư mục, đưa data/lake/bronze lên /mis5007/bronze
+#     bash scripts/cum_hdfs_yarn/hdfs_yarn_cli.sh truoc    # trước khi chạy Spark: tạo thư mục, đưa lần nạp mới nhất trong data/lake/bronze lên /mis5007/bronze
 #     bash scripts/cum_hdfs_yarn/hdfs_yarn_cli.sh sau      # sau khi chạy Spark: liệt kê bronze / silver / gold, kiểm tra sức khoẻ HDFS
 # Mọi lệnh và kết quả được ghi vào logs/hdfs_yarn_cli_*.log làm minh chứng.
 # =============================================================================
@@ -21,8 +21,13 @@ if [ "$MODE" = "truoc" ]; then                          # chế độ trước k
   run docker exec "$NN" hdfs dfsadmin -safemode wait   # chờ HDFS thoát chế độ an toàn
   run docker exec "$NN" hdfs dfs -mkdir -p "$H/bronze" "$H/silver" "$H/gold"   # tạo 3 tầng
   run docker exec "$NN" rm -rf /tmp/bronze              # xoá bản sao tạm cũ trong container
-  run docker cp data/lake/bronze "$NN":/tmp/bronze      # chép Bronze từ máy vào container NameNode
+  for nguon in data/lake/bronze/source_system=*; do     # từng nguồn (dân số, trạm, đường...)
+    moi=$(ls -d "$nguon"/ingestion_date=* | sort | tail -1)   # lần nạp mới nhất: Spark chỉ đọc lần này nên không chép các lần cũ
+    run docker exec "$NN" mkdir -p "/tmp/bronze/$(basename "$nguon")"   # thư mục của nguồn trong container
+    run docker cp "$moi" "$NN:/tmp/bronze/$(basename "$nguon")/"   # chép từ máy vào container NameNode
+  done                                                  # hết các nguồn
   run docker exec "$NN" bash -c "hdfs dfs -rm -r -f -skipTrash $H/bronze && hdfs dfs -put /tmp/bronze $H/bronze"   # đưa lên HDFS (thay bản cũ)
+  run docker exec "$NN" rm -rf /tmp/bronze              # đã ở trên HDFS: xoá bản sao tạm cho nhẹ container
   run docker exec "$NN" hdfs dfs -ls -R -h "$H/bronze"  # liệt kê
   run docker exec "$NN" hdfs dfs -count -h "$H/bronze"  # đếm thư mục, file, dung lượng
 else                                                    # chế độ sau khi chạy Spark

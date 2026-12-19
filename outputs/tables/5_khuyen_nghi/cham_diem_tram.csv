@@ -1,0 +1,67 @@
+﻿loai,hang,ma_tram,ten_tram,xa,dan_phuc_vu,dan_chi_tram_nay_phu,di_xa_them_tb_m,tram_khac_gan_nhat,cach_tram_khac_m,nhan_xet
+đang có,1,TYT31,Trạm Y tế xã Hòa Khương,Xã Hòa Khương,17382,11685,2369,Trạm Y tế xã Hòa Phong,3521,11.685 người chỉ có trạm này trong 3 km
+đang có,2,TYT34,Trạm Y tế phường Hòa Khánh Bắc,Phường Hòa Khánh Bắc,76954,11607,1165,Trạm Y tế phường Hòa Khánh Nam,1987,11.607 người chỉ có trạm này trong 3 km
+đang có,3,TYT29,Trạm Y tế xã Hòa Tiến,Xã Hòa Tiến,23473,9396,1797,Trạm Y tế xã Hòa Châu,2869,9.396 người chỉ có trạm này trong 3 km
+đang có,4,TYT30,Trạm Y tế xã Hòa Phước,Xã Hòa Phước,14244,7985,1816,Trạm Y tế phường Hoà Quý,3444,7.985 người chỉ có trạm này trong 3 km
+đang có,5,TYT32,Trạm Y tế phường Hòa Hiệp Bắc,Phường Hòa Hiệp Bắc,20551,7394,1902,Trạm Y tế phường Hòa Hiệp Nam,2313,7.394 người chỉ có trạm này trong 3 km
+đang có,6,TYT10,Trạm Y tế phường Hoà Hải,Phường Hoà Hải,25745,5604,1315,Trạm Y tế phường Hoà Quý,2061,5.604 người chỉ có trạm này trong 3 km
+đang có,7,TYT33,Trạm Y tế phường Hòa Hiệp Nam,Phường Hòa Hiệp Nam,20218,4805,1472,Trạm Y tế phường Hòa Hiệp Bắc,2313,4.805 người chỉ có trạm này trong 3 km
+đang có,8,TYT26,Trạm Y tế xã Hòa Phú,Xã Hòa Phú,8424,4763,3577,Trạm Y tế xã Hòa Nhơn,6829,4.763 người chỉ có trạm này trong 3 km
+đang có,9,TYT23,Trạm Y tế xã Hòa Ninh,Xã Hòa Ninh,9327,4165,1683,Trạm Y tế xã Hòa Sơn,3248,4.165 người chỉ có trạm này trong 3 km
+đang có,10,TYT24,Trạm Y tế xã Hòa Sơn,Xã Hòa Sơn,18365,3667,1400,Trạm Y tế xã Hòa Liên,3149,3.667 người chỉ có trạm này trong 3 km
+đang có,11,TYT25,Trạm Y tế xã Hòa Nhơn,Xã Hòa Nhơn,13661,3540,916,Trạm Y tế xã Hòa Phong,1749,3.540 người chỉ có trạm này trong 3 km
+đang có,12,TYT22,Trạm Y tế xã Hòa Liên,Xã Hòa Liên,7543,2928,1522,Trạm Y tế xã Hòa Sơn,3149,2.928 người chỉ có trạm này trong 3 km
+đang có,13,TYT21,Trạm Y tế xã Hòa Bắc,Xã Hòa Bắc,3479,1998,4822,Trạm Y tế xã Hòa Liên,5952,1.998 người chỉ có trạm này trong 3 km
+đang có,14,TYT27,Trạm Y tế xã Hòa Phong,Xã Hòa Phong,18225,324,930,Trạm Y tế xã Hòa Nhơn,1749,324 người chỉ có trạm này trong 3 km
+đang có,15,TYT35,Trạm Y tế phường Hòa Khánh Nam,Phường Hòa Khánh Nam,28788,305,634,Trạm Y tế phường Hòa Minh,1075,305 người chỉ có trạm này trong 3 km
+đang có,16,TYT04,Trạm Y tế phường Hòa Thọ Tây,Phường Hòa Thọ Tây,12367,211,503,Trạm Y tế phường Hòa Thọ Đông,1108,211 người chỉ có trạm này trong 3 km
+đang có,17,TYT50,Trạm Y tế phường Thọ Quang,Phường Thọ Quang,29636,144,527,Trạm Y tế phường Mân Thái,903,144 người chỉ có trạm này trong 3 km
+đang có,18,TYT03,Trạm Y tế phường Hòa Phát,Phường Hòa Phát,25229,3,764,Trạm Y tế phường Hòa An,1150,3 người chỉ có trạm này trong 3 km
+đang có,19,TYT09,Trạm Y tế phường Hoà Quý,Phường Hoà Quý,19217,1,982,Trạm Y tế phường Hoà Hải,2061,1 người chỉ có trạm này trong 3 km
+đang có,20,TYT02,Trạm Y tế phường Khuê Trung,Phường Khuê Trung,41145,0,954,Trạm Y tế phường Hòa Cường Bắc,1857,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 954 m
+đang có,21,TYT06,Trạm Y tế phường Hòa Xuân,Phường Hòa Xuân,23449,0,933,Trạm Y tế xã Hòa Châu,1833,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 933 m
+đang có,22,TYT56,Trạm Y tế phường An Hải Đông,Phường An Hải Đông,33395,0,641,Trạm Y tế phường Phước Mỹ,1249,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 641 m
+đang có,23,TYT05,Trạm Y tế phường Hòa Thọ Đông,Phường Hòa Thọ Đông,33471,0,592,Trạm Y tế phường Hòa Thọ Tây,1108,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 592 m
+đang có,24,TYT07,Trạm Y tế phường Mỹ An,Phường Mỹ An,22528,0,849,Trạm Y tế phường An Hải Đông,1748,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 849 m
+đang có,25,TYT36,Trạm Y tế phường Hòa Minh,Phường Hòa Minh,36288,0,522,Trạm Y tế phường Hòa Khánh Nam,1075,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 522 m
+đang có,26,TYT08,Trạm Y tế phường Khuê Mỹ,Phường Khuê Mỹ,14892,0,1010,Trạm Y tế phường Mỹ An,1895,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 1.010 m
+đang có,27,TYT28,Trạm Y tế xã Hòa Châu,Xã Hòa Châu,20523,0,715,Trạm Y tế phường Hòa Xuân,1833,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 715 m
+đang có,28,TYT52,Trạm Y tế phường Mân Thái,Phường Mân Thái,34439,0,416,Trạm Y tế phường Thọ Quang,903,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 416 m
+đang có,29,TYT19,Trạm Y tế phường An Khê,Phường An Khê,36006,0,343,Trạm Y tế phường Hòa An,854,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 343 m
+đang có,30,TYT01,Trạm Y tế phường Hòa An,Phường Hòa An,31380,0,386,Trạm Y tế phường An Khê,854,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 386 m
+đang có,31,TYT49,Trạm Y tế phường Hòa Cường Nam,Phường Hòa Cường Nam,20923,0,577,Trạm Y tế phường Hòa Cường Bắc,943,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 577 m
+đang có,32,TYT54,Trạm Y tế phường Phước Mỹ,Phường Phước Mỹ,22020,0,533,Trạm Y tế phường An Hải Đông,1249,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 533 m
+đang có,33,TYT48,Trạm Y tế phường Hòa Cường Bắc,Phường Hòa Cường Bắc,32060,0,316,Trạm Y tế phường Hòa Thuận Tây,792,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 316 m
+đang có,34,TYT43,Trạm Y tế phường Hòa Thuận Tây,Phường Hòa Thuận Tây,24118,0,407,Trạm Y tế phường Hòa Cường Bắc,792,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 407 m
+đang có,35,TYT55,Trạm Y tế phường An Hải Tây,Phường An Hải Tây,18805,0,485,Trạm Y tế phường Hải Châu I,884,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 485 m
+đang có,36,TYT20,Trạm Y tế phường Hòa Khê,Phường Hòa Khê,22298,0,362,Trạm Y tế phường Xuân Hà,1108,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 362 m
+đang có,37,TYT44,Trạm Y tế phường Hòa Thuận Đông,Phường Hòa Thuận Đông,27360,0,281,Trạm Y tế phường Bình Thuận,636,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 281 m
+đang có,38,TYT53,Trạm Y tế phường An Hải Bắc,Phường An Hải Bắc,20138,0,375,Trạm Y tế phường Nại Hiên Đông,718,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 375 m
+đang có,39,TYT51,Trạm Y tế phường Nại Hiên Đông,Phường Nại Hiên Đông,16819,0,368,Trạm Y tế phường An Hải Bắc,718,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 368 m
+đang có,40,TYT11,Trạm Y tế phường Tam Thuận,Phường Tam Thuận,19759,0,231,Trạm Y tế phường Thạch Thang,508,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 231 m
+đang có,41,TYT38,Trạm Y tế phường Thuận Phước,Phường Thuận Phước,14555,0,310,Trạm Y tế phường Thạch Thang,850,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 310 m
+đang có,42,TYT39,Trạm Y tế phường Thạch Thang,Phường Thạch Thang,16996,0,240,Trạm Y tế phường Tam Thuận,508,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 240 m
+đang có,43,TYT37,Trạm Y tế phường Thanh Bình,Phường Thanh Bình,12727,0,294,Trạm Y tế phường Thạch Thang,751,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 294 m
+đang có,44,TYT14,Trạm Y tế phường Xuân Hà,Phường Xuân Hà,15241,0,233,Trạm Y tế phường Chính Gián,576,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 233 m
+đang có,45,TYT40,Trạm Y tế phường Hải Châu I,Phường Hải Châu I,13324,0,262,Trạm Y tế phường Phước Ninh,477,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 262 m
+đang có,46,TYT13,Trạm Y tế phường Thanh Khê Đông,Phường Thanh Khê Đông,35631,0,95,Trạm Y tế phường Thanh Khê Tây,189,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 95 m
+đang có,47,TYT16,Trạm Y tế phường Chính Gián,Phường Chính Gián,14900,0,211,Trạm Y tế phường Xuân Hà,576,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 211 m
+đang có,48,TYT12,Trạm Y tế phường Thanh Khê Tây,Phường Thanh Khê Tây,22833,0,99,Trạm Y tế phường Thanh Khê Đông,189,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 99 m
+đang có,49,TYT46,Trạm Y tế phường Bình Hiên,Phường Bình Hiên,18593,0,106,Trạm Y tế phường Nam Dương,384,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 106 m
+đang có,50,TYT17,Trạm Y tế phường Vĩnh Trung,Phường Vĩnh Trung,14661,0,125,Trạm Y tế phường Tân Chính,271,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 125 m
+đang có,51,TYT47,Trạm Y tế phường Bình Thuận,Phường Bình Thuận,8001,0,209,Trạm Y tế phường Bình Hiên,442,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 209 m
+đang có,52,TYT42,Trạm Y tế phường Phước Ninh,Phường Phước Ninh,7609,0,205,Trạm Y tế phường Hải Châu I,477,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 205 m
+đang có,53,TYT41,Trạm Y tế phường Hải Châu II,Phường Hải Châu II,13212,0,72,Trạm Y tế phường Nam Dương,163,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 72 m
+đang có,54,TYT18,Trạm Y tế phường Thạc Gián,Phường Thạc Gián,12657,0,31,Trạm Y tế phường Tân Chính,65,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 31 m
+đang có,55,TYT45,Trạm Y tế phường Nam Dương,Phường Nam Dương,5854,0,46,Trạm Y tế phường Hải Châu II,163,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 46 m
+đang có,56,TYT15,Trạm Y tế phường Tân Chính,Phường Tân Chính,6337,0,22,Trạm Y tế phường Thạc Gián,65,Dân quanh đây còn trạm khác trong 3 km; thiếu trạm này thì đi xa thêm trung bình 22 m
+đề xuất,1,DX01,Điểm đề xuất 1,Xã Hòa Phong,6435,2997,1421,Trạm Y tế xã Hòa Phú,3274,2.997 người chỉ có điểm này trong 3 km
+đề xuất,2,DX02,Điểm đề xuất 2,Xã Hòa Ninh,3108,2438,1904,Trạm Y tế xã Hòa Ninh,4243,2.438 người chỉ có điểm này trong 3 km
+đề xuất,3,DX03,Điểm đề xuất 3,Xã Hòa Nhơn,5821,2333,1307,Trạm Y tế xã Hòa Nhơn,3095,2.333 người chỉ có điểm này trong 3 km
+đề xuất,4,DX04,Điểm đề xuất 4,Xã Hòa Bắc,1515,900,3094,Trạm Y tế xã Hòa Bắc,4468,900 người chỉ có điểm này trong 3 km
+đề xuất,5,DX05,Điểm đề xuất 5,Xã Hòa Khương,6577,888,742,Trạm Y tế xã Hòa Khương,1920,888 người chỉ có điểm này trong 3 km
+đề xuất,6,DX06,Điểm đề xuất 6,Phường Hoà Hải,7579,844,939,Trạm Y tế phường Hoà Hải,1554,844 người chỉ có điểm này trong 3 km
+đề xuất,7,DX07,Điểm đề xuất 7,Phường Thọ Quang,1365,782,1393,Trạm Y tế phường Thọ Quang,4227,782 người chỉ có điểm này trong 3 km
+đề xuất,8,DX08,Điểm đề xuất 8,Phường Thọ Quang,725,687,3953,Trạm Y tế phường Thọ Quang,5757,687 người chỉ có điểm này trong 3 km
+đề xuất,9,DX09,Điểm đề xuất 9,Xã Hòa Phú,1213,600,2534,Trạm Y tế xã Hòa Phú,5136,600 người chỉ có điểm này trong 3 km
+đề xuất,10,DX10,Điểm đề xuất 10,Phường Hòa Hiệp Bắc,665,473,2165,Trạm Y tế phường Hòa Hiệp Bắc,4717,473 người chỉ có điểm này trong 3 km

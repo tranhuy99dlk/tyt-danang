@@ -29,12 +29,13 @@ import pandas as pd  # bảng dữ liệu trên driver
 
 from b1_doc import CORRUPT  # tên cột hứng dòng đọc hỏng (khai báo ở Bước 1)
 from common import (BBOX, YEARS, PROJ_YEARS, AGE60_BANDS, DISTRICTS, MA_QUAN, BASE_YEAR,  # tham số dùng chung
-                    POP_TOL_CANH_BAO_PCT, POP_TOL_A11_PCT, norm_name)  # (tiếp) ngưỡng và hàm chuẩn hoá tên
+                    POP_TOL_CANH_BAO_PCT, POP_TOL_A11_PCT, COT_LECH_HEP, COT_LECH_A11, chu_so, norm_name)  # (tiếp) ngưỡng lệch tổng dân, tên cột, hàm dùng chung
+from hinh_hoc import cac_vong, trong_da_giac  # vòng toạ độ của đa giác, điểm trong đa giác
 
 S = "b2_kiem_tra_lam_sach"  # tên bước ghi trong sổ run_manifest
 RE_LATLON = r"^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$"  # mẫu chuỗi "vĩ độ, kinh độ"
 LOI, NGOAI, SACH = "LOI_DU_LIEU", "NGOAI_PHAM_VI", "SACH"  # hai loại dòng bị loại và nhãn dòng sạch
-MA_NGOAI_PHAM_VI = ("GIA_TRI_AM_NODATA", "NGOAI_56_XA", "NAM_NGOAI_PHAM_VI", "KHONG_THUOC_O_CO_DAN")  # mã lý do KHÔNG phải lỗi
+MA_NGOAI_PHAM_VI = ("GIA_TRI_AM_NODATA", "NGOAI_56_XA", "NAM_NGOAI_PHAM_VI", "KHONG_THUOC_O_CO_DAN", "TRAM_BO")  # mã lý do KHÔNG phải lỗi
 
 
 # ======================= HÀM DÙNG CHUNG CHO MỌI NGUỒN =======================
@@ -160,7 +161,29 @@ def kiem_luoi_1km(nc, tho):  # 2.4 lưới 1 km: tổng dân + 7 nhóm tuổi (2
     return k1.drop("_dup").cache()  # bỏ cột phụ
 
 
-def kiem_toa_do_tram(nc, tho, dm):  # 2.5 toạ độ trạm y tế nhập tay (nguyên văn Excel)
+def tram_them_moi(nc, tyt_p, dm, ranh_gioi):  # trạm ngoài danh mục 56 (tên bắt đầu bằng "Trạm mới"): cấp mã TYT57, TYT58... và tìm xã chứa nó
+    F = nc.F  # hàm cột
+    dong = (tyt_p.filter(F.col("_k").startswith("trạm mới") & F.col("lat").isNotNull())  # các dòng trạm thêm mới có toạ độ
+            .select("dong_excel", "cot2", "lon", "lat").orderBy("dong_excel").collect())  # (tiếp) -> driver (thường không có dòng nào)
+    if not dong:  # không thêm trạm nào
+        return tyt_p.withColumn("ma_xa", F.col("ma_tram"))  # mỗi trạm thuộc đúng xã cùng mã (A13)
+    xa = dm.toPandas().set_index("ma_tram")  # thông tin 56 xã theo mã
+    vong = {f["properties"]["ma_tram"]: cac_vong(f["geometry"]) for f in ranh_gioi["features"]}  # ranh giới 56 xã
+    moi = []  # thông tin từng trạm mới
+    for i, r in enumerate(dong, len(xa) + 1):  # đánh số tiếp theo danh mục: 57, 58...
+        ma = next((k for k, v in vong.items() if trong_da_giac(r.lon, r.lat, v)), None)  # xã chứa toạ độ; None = ngoài 56 xã
+        tt = xa.loc[ma] if ma else None  # thông tin xã đó
+        moi.append((r.dong_excel, f"TYT{i:02d}", ma, r.cot2.strip(), *(tt[c] if ma else None for c in ("quan_huyen", "loai_dv", "ten_day_du"))))  # một trạm
+        nc.log.info("2. Tram them moi: TYT%02d %s -> %s", i, r.cot2.strip(), tt.ten_day_du if ma else "NGOAI 56 XA")  # in
+    cot = ["ma_tram", "ma_xa", "ten_tram", "quan_huyen", "loai_dv", "ten_day_du"]  # cột cần điền cho trạm mới
+    kieu = "dong_excel int, " + ", ".join(f"_{c} string" for c in cot)  # kiểu dữ liệu
+    tyt_p = tyt_p.withColumn("ma_xa", F.col("ma_tram")).join(F.broadcast(nc.spark.createDataFrame(moi, kieu)), "dong_excel", "left")  # nối theo dòng Excel
+    for c in cot:  # từng cột
+        tyt_p = tyt_p.withColumn(c, F.coalesce(F.col(f"_{c}"), F.col(c))).drop(f"_{c}")  # trạm mới lấy giá trị mới, trạm cũ giữ nguyên
+    return tyt_p  # bảng trạm đã có mã cho trạm mới
+
+
+def kiem_toa_do_tram(nc, tho, dm, ranh_gioi):  # 2.5 toạ độ trạm y tế nhập tay (nguyên văn Excel); trạm thêm mới; trạm ghi BỎ
     F, W = nc.F, nc.Window  # hàm cột, cửa sổ
     f_chuan = F.udf(norm_name, nc.T.StringType())  # hàm chuẩn hoá tên (Python) dùng được trong Spark (UDF)
     tyt_tho = tho["tyt_raw"]  # nguyên văn file Excel
@@ -171,21 +194,29 @@ def kiem_toa_do_tram(nc, tho, dm):  # 2.5 toạ độ trạm y tế nhập tay (
     tyt_p = (tach_toa_do(nc, tyt_tho, "cot3")  # tách "vĩ độ, kinh độ"
              .withColumn("_quan_excel", F.last(F.when(la_quan, F.trim("cot1")), ignorenulls=True).over(luy_ke))  # quận của dòng nhóm gần nhất phía trên
              .withColumn("_k", f_chuan("cot2")).join(khoa_dm, "_k", "left"))  # chuẩn hoá tên xã và nối với danh mục
-    tyt_p = danh_so_trung_theo_dong(nc, tyt_p, "ma_tram")  # một trạm xuất hiện hai lần -> dòng dưới là bản trùng
+    tyt_p = tram_them_moi(nc, tyt_p, dm, ranh_gioi).withColumn("_bo", f_chuan("cot3") == "bỏ")  # trạm mới; ô toạ độ ghi BỎ = không tính trạm này
+    tyt_p = danh_so_trung_theo_dong(nc, tyt_p.withColumn("_khoa", F.when(~F.col("_bo"), F.col("ma_tram"))), "_khoa")  # trạm ghi hai lần -> dòng dưới là bản trùng
     la_ban_ghi = F.col("cot2").isNotNull() & F.col("cot3").isNotNull()  # dòng có tên xã và ô toạ độ = bản ghi trạm
-    tyt, _ = tach(nc, tyt_p, "tyt_raw", tyt_tho.columns[:-1], ["dong_excel"], [  # tách theo quy tắc
+    la_moi, co_toa_do = F.col("_k").startswith("trạm mới"), F.col("lat").isNotNull()  # trạm thêm mới; ô toạ độ đọc được
+    tyt, gan = tach(nc, tyt_p, "tyt_raw", tyt_tho.columns[:-1], ["dong_excel"], [  # tách theo quy tắc
         ("SAI_KIEU_HOAC_SO_COT", sai_kieu(F)),  # đọc không được
         ("KHONG_PHAI_BAN_GHI_TRAM", ~la_ban_ghi),  # dòng tiêu đề / dòng tên quận
-        ("SAI_DINH_DANG_TOA_DO", la_ban_ghi & F.col("lat").isNull()),  # ô toạ độ không đúng mẫu "lat, lon"
-        ("NGOAI_HOP_BAO", F.col("lat").isNotNull() & ~trong_hop_bao(F, "lon", "lat")),  # toạ độ ngoài hộp bao
-        ("TEN_KHONG_KHOP_DANH_MUC", la_ban_ghi & F.col("lat").isNotNull() & F.col("ma_tram").isNull()),  # tên xã lạ
+        ("TRAM_BO", la_ban_ghi & F.col("_bo")),  # người dùng ghi BỎ: loại có chủ ý, không phải lỗi
+        ("SAI_DINH_DANG_TOA_DO", la_ban_ghi & ~co_toa_do & ~F.col("_bo")),  # ô toạ độ không đúng mẫu "lat, lon"
+        ("NGOAI_HOP_BAO", co_toa_do & ~trong_hop_bao(F, "lon", "lat")),  # toạ độ ngoài hộp bao
+        ("TEN_KHONG_KHOP_DANH_MUC", la_ban_ghi & (co_toa_do | F.col("_bo")) & ~la_moi & F.col("ma_tram").isNull()),  # tên xã lạ
+        ("TRAM_MOI_NGOAI_56_XA", la_moi & co_toa_do & F.col("ma_xa").isNull()),  # trạm thêm mới nằm ngoài 56 xã
         ("TRUNG_TRAM", F.col("_dup") > 1)])  # một trạm xuất hiện hai lần
-    lech_quan = (tyt.filter(f_chuan("_quan_excel") != f_chuan("quan_huyen"))  # dòng nằm dưới nhóm quận khác danh mục
+    lech_quan = (tyt.filter((f_chuan("_quan_excel") != f_chuan("quan_huyen")) & ~la_moi)  # dòng nằm dưới nhóm quận khác danh mục (trừ trạm mới)
                  .select("dong_excel", "cot2", "_quan_excel").collect())  # (tiếp) -> driver
     for r in lech_quan:  # báo từng dòng (chỉ cảnh báo, không loại)
         nc.log.warning("CAN XEM dong %d: %s nam duoi '%s' trong file nhap tay, danh muc ghi quan khac",  # in cảnh báo
                        r.dong_excel, r.cot2, r._quan_excel)  # (tiếp)
-    return tyt.select("ma_tram", "ten_tram", "quan_huyen", "loai_dv", "ten_day_du", "lon", "lat", "dong_excel").cache()  # cột cần thiết
+    bo = {r.ma_tram for r in gan.filter(F.col("_bo") & F.col("ma_tram").isNotNull()).select("ma_tram").collect()}  # trạm người dùng ghi BỎ
+    tyt = tyt.select("ma_tram", "ma_xa", "ten_tram", "quan_huyen", "loai_dv", "ten_day_du", "lon", "lat", "dong_excel").cache()  # cột cần thiết
+    if bo:  # có trạm ghi BỎ: nếu chính trạm đó còn một dòng khác có toạ độ hợp lệ thì là dời trạm, không phải bỏ
+        bo -= {r.ma_tram for r in tyt.select("ma_tram").collect()}  # trừ các trạm vẫn còn toạ độ hợp lệ
+    return tyt, sorted(bo)  # trạm hợp lệ; mã các trạm bị bỏ (Bước 3 không ước lượng vị trí thay cho chúng)
 
 
 def kiem_cskcb(nc, tho):  # 2.6 danh sách cơ sở khám chữa bệnh
@@ -280,6 +311,7 @@ def doi_soat_tong_dan(nc, tho, pop_gan):  # 2.10 bảo toàn tổng dân: thô =
 
 def canh_bao_lech_tong_dan(nc, pop, o_luoi, dm, nq_ds):  # 2.11 quy tắc ±3% so với số liệu chính thức NQ 1251 (chỉ cảnh báo)
     F = nc.F  # hàm cột Spark
+    hep, rong = f"±{chu_so(POP_TOL_CANH_BAO_PCT)}%", f"±{chu_so(POP_TOL_A11_PCT)}%"  # nhãn của hai ngưỡng
     xa_nam = (pop.filter(F.col("year").isin(BASE_YEAR - 1, BASE_YEAR))  # dân 2023, 2024
               .join(o_luoi.select("row", "col", "ma_tram"), ["row", "col"])  # nối với xã
               .groupBy("ma_tram", "year").agg(F.sum("pop").alias("pop")).toPandas())  # tổng theo xã x năm -> pandas
@@ -294,22 +326,22 @@ def canh_bao_lech_tong_dan(nc, pop, o_luoi, dm, nq_ds):  # 2.11 quy tắc ±3% s
             wp = float(cy.reindex(mas).sum())  # tổng dân WorldPop của các xã thành phần
             ct = float(r.dan_so)  # dân số chính thức
             lech = 100 * (wp / ct - 1)  # độ lệch phần trăm
-            trong_3 = abs(lech) <= POP_TOL_CANH_BAO_PCT  # trong ±3% (quy tắc thiết kế)
+            dat_hep = abs(lech) <= POP_TOL_CANH_BAO_PCT  # trong ±3% (quy tắc thiết kế)
             dong.append(dict(nam_worldpop=nam, doi_tuong=r.doi_tuong, loai=r.loai, dan_chinh_thuc=round(ct), dan_worldpop=round(wp),  # dòng
-                             lech_pct=round(lech, 1), nguon=r.nguon_url, trong_3pct=trong_3,  # (tiếp) độ lệch, nguồn
-                             trong_20pct_A11=abs(lech) <= POP_TOL_A11_PCT,  # (tiếp) trong ±20% (A11)
-                             canh_bao="" if trong_3 else "CẦN XEM (chỉ cảnh báo, không cách ly)"))  # (tiếp) nhãn cảnh báo
+                             lech_pct=round(lech, 1), nguon=r.nguon_url,  # (tiếp) độ lệch, nguồn
+                             **{COT_LECH_HEP: dat_hep, COT_LECH_A11: abs(lech) <= POP_TOL_A11_PCT},  # (tiếp) trong ±3%, trong ±20% (A11); tên cột ở common.py
+                             canh_bao="" if dat_hep else "CẦN XEM (chỉ cảnh báo, không cách ly)"))  # (tiếp) nhãn cảnh báo
     oc = pd.DataFrame(dong)  # bảng so sánh
     nc.xuat("qa_official_population.csv", oc, S,  # vào hàng chờ
-            note="quy tac +-3% chi canh bao (WorldPop la uoc tinh mo hinh); moc so lieu NQ 1251 chua xac dinh nam")  # (tiếp)
+            note=f"quy tac +-{POP_TOL_CANH_BAO_PCT:g}% chi canh bao (WorldPop la uoc tinh mo hinh); moc so lieu NQ 1251 chua xac dinh nam")  # (tiếp)
     for nam, d in oc.groupby("nam_worldpop"):  # tổng hợp theo năm
-        n3 = int(d.trong_3pct.sum())  # số bản ghi trong ±3%
+        n3 = int(d[COT_LECH_HEP].sum())  # số bản ghi trong ±3%
         mape = d.lech_pct.abs().mean()  # sai số tuyệt đối trung bình (%)
-        nc.qa_them("Lệch tổng", f"WorldPop {nam}: bản ghi lệch số liệu NQ 1251 trong ±3% (quy tắc thiết kế)", f"{n3}/{len(d)}",  # QA
+        nc.qa_them("Lệch tổng", f"WorldPop {nam}: bản ghi lệch số liệu NQ 1251 trong {hep} (quy tắc thiết kế)", f"{n3}/{len(d)}",  # QA
                    n3 == len(d), "chỉ cảnh báo, không cách ly: WorldPop là ước tính mô hình (#Truthmode)")  # (tiếp)
         nc.qa_them("Lệch tổng", f"WorldPop {nam} so với số liệu NQ 1251 ({len(d)} đơn vị/nhóm): MAPE (%)", round(mape, 1),  # QA ±20%
-                   mape < POP_TOL_A11_PCT, "ngưỡng chấp nhận ±20% (A11)")  # (tiếp)
-        nc.log.info("2. WorldPop %d vs NQ 1251: %d/%d ban ghi trong +-3%%, MAPE %.1f%%", nam, n3, len(d), mape)  # in
+                   mape < POP_TOL_A11_PCT, f"ngưỡng chấp nhận {rong} (A11)")  # (tiếp)
+        nc.log.info("2. WorldPop %d vs NQ 1251: %d/%d ban ghi trong %s, MAPE %.1f%%", nam, n3, len(d), hep, mape)  # in
 
 
 def giai_phong_bang_tho(nc, tho, bang_sach):  # 2.12 giải phóng bộ nhớ đệm của bảng thô (bảng sạch vẫn giữ)
@@ -326,7 +358,7 @@ def chay(nc, d1):  # chạy Bước 2; nc là đối tượng NguCanh, d1 = kế
     o_luoi = kiem_o_luoi(nc, tho, dm)  # 2.2 pixel 100 m
     pop, pop_gan = kiem_dan_so(nc, tho, o_luoi)  # 2.3 dân số 100 m x năm
     k1 = kiem_luoi_1km(nc, tho)  # 2.4 lưới 1 km
-    tyt = kiem_toa_do_tram(nc, tho, dm)  # 2.5 toạ độ trạm nhập tay
+    tyt, tram_bo = kiem_toa_do_tram(nc, tho, dm, d1["ranh_gioi"])  # 2.5 toạ độ trạm nhập tay, trạm thêm mới, trạm bỏ
     cskcb = kiem_cskcb(nc, tho)  # 2.6 danh sách CSKCB
     nut, canh = kiem_do_thi_duong(nc, tho)  # 2.7 đồ thị đường
     nq_ds = kiem_tham_chieu(nc, tham_chieu, "dan_so_nq1251", "doi_tuong")  # 2.8 số liệu dân số chính thức NQ 1251
@@ -338,5 +370,5 @@ def chay(nc, d1):  # chạy Bước 2; nc là đối tượng NguCanh, d1 = kế
     canh_bao_lech_tong_dan(nc, pop, o_luoi, dm, nq_ds)  # 2.11 quy tắc ±3% (chỉ cảnh báo)
     giai_phong_bang_tho(nc, tho, (dm, o_luoi, pop, k1, tyt, cskcb, nut, canh))  # 2.12 giải phóng bộ nhớ
     n_pop_sach = int(so.set_index("nguon").loc["pop_100m_raw", "so_dong_hop_le"])  # số dòng dân số sạch (Bước 3 đối soát)
-    return dict(dm=dm, o_luoi=o_luoi, pop=pop, k1=k1, tyt=tyt, cskcb=cskcb, nut=nut, canh=canh,  # bảng sạch cho Bước 3
+    return dict(dm=dm, o_luoi=o_luoi, pop=pop, k1=k1, tyt=tyt, tram_bo=tram_bo, cskcb=cskcb, nut=nut, canh=canh,  # bảng sạch cho Bước 3
                 nq_sx=nq_sx, s_sach=s_sach, n_pop_sach=n_pop_sach, ranh_gioi=d1["ranh_gioi"])  # (tiếp) tham chiếu, số đối soát
