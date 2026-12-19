@@ -23,7 +23,7 @@ from scipy.sparse import coo_matrix  # ma trận thưa biểu diễn đồ thị
 from scipy.sparse.csgraph import dijkstra  # thuật toán đường đi ngắn nhất
 from scipy.spatial import cKDTree  # cây tìm láng giềng gần nhất
 
-from common import BASE_YEAR, YEARS, WALK_KMH, NHOM_PHUONG, NHOM_DONG_BANG, NHOM_MIEN_NUI  # tham số dùng chung
+from common import BASE_YEAR, YEARS, WALK_KMH, HE_SO_XE_MAY, NUI_DOC_DO, NUI_CAO_M, NHOM_PHUONG, NHOM_DONG_BANG, NHOM_MIEN_NUI  # tham số dùng chung
 from hinh_hoc import cac_vong, kc_toi_bien, trong_da_giac, utm49n, utm49n_cap  # hàm hình học numpy
 
 S = "b3_bien_doi"  # tên bước ghi trong sổ run_manifest
@@ -43,7 +43,7 @@ class DoThi:  # đồ thị đường trên driver: dùng lại ở Bước 4 (�
         self.ids = np.where(co)[0]  # chỉ số các nút có toạ độ
         self.cay = cKDTree(np.c_[self.x[co], self.y[co]])  # cây tìm nút gần nhất
         self.i, self.j = canh_pd.i.values, canh_pd.j.values  # đầu và cuối của mỗi cạnh
-        self.w = {"dai": canh_pd.dai_m.values, "phut": canh_pd.phut.values}  # hai loại trọng số: mét và phút
+        self.w = {"dai": canh_pd.dai_m.values, "phut": canh_pd.phut.values / HE_SO_XE_MAY}  # hai loại trọng số: mét và phút (đi nhanh gấp đôi thì số phút còn một nửa)
 
     def nut_gan(self, xy):  # nút đường gần nhất của các điểm (x, y)
         d, k = self.cay.query(xy)  # khoảng cách và vị trí trong cây
@@ -118,7 +118,7 @@ def bang_dan_so(nc, d2, o_dan, n_dong_o_0):  # T1: dân 60+ của ô 100 m theo 
     return fact, ob  # bảng sự kiện dân số (đã lưu), bảng ô kèm tỷ lệ 60+
 
 
-def vi_tri_tram(nc, d2, o_dan, fact):  # toạ độ 56 trạm: UTM 49N; thiếu toạ độ -> tâm dân cư xã (A5); kiểm tra hình học -> silver/dim_tram
+def vi_tri_tram(nc, d2, o_dan, fact):  # toạ độ các trạm (mặc định 56): UTM 49N; thiếu toạ độ -> tâm dân cư xã (A5); kiểm tra hình học -> silver/dim_tram
     F = nc.F  # hàm cột Spark
     co_B = fact.filter(F.col("year") == B).join(o_dan.select("cell_id", "lon", "lat", "x_m", "y_m"), "cell_id")  # dân 2024 kèm toạ độ
     tam = co_B.withColumn("w", F.col("pop") + 1e-9).groupBy("ma_tram").agg(  # tâm dân cư từng xã (trọng số = dân 2024)
@@ -128,9 +128,12 @@ def vi_tri_tram(nc, d2, o_dan, fact):  # toạ độ 56 trạm: UTM 49N; thiếu
         (F.sum(F.col("lat") * F.col("pop")) / F.sum("pop")).alias("lat_tam"))  # tâm theo độ (vĩ độ)
     tram = d2["tyt"].withColumn("nguon_toa_do", F.lit(NGUON_NHAP_TAY)).withColumn("uoc_luong", F.lit(False))  # trạm có toạ độ hợp lệ
     thieu = d2["dm"].join(tram.select("ma_tram"), "ma_tram", "left_anti")  # trạm trong danh mục nhưng không có toạ độ hợp lệ
+    if d2["tram_bo"]:  # có trạm người dùng ghi BỎ
+        thieu = thieu.filter(~F.col("ma_tram").isin(d2["tram_bo"]))  # bỏ hẳn, không ước lượng vị trí thay thế
+        nc.log.info("3. Tram bo theo yeu cau: %s", ", ".join(d2["tram_bo"]))  # in
     if thieu.count():  # có trạm thiếu
         tram_uoc = thieu.join(tam, "ma_tram").select(  # dùng tâm dân cư làm vị trí ước lượng
-            "ma_tram", "ten_tram", "quan_huyen", "loai_dv", "ten_day_du",  # thông tin trạm
+            "ma_tram", F.col("ma_tram").alias("ma_xa"), "ten_tram", "quan_huyen", "loai_dv", "ten_day_du",  # thông tin trạm
             F.col("lon_tam").alias("lon"), F.col("lat_tam").alias("lat"),  # toạ độ = tâm dân cư
             F.lit(None).cast("int").alias("dong_excel"),  # không có dòng Excel
             F.lit("UOC LUONG: tam dan cu xa (A5)").alias("nguon_toa_do"), F.lit(True).alias("uoc_luong"))  # nhãn
@@ -138,9 +141,9 @@ def vi_tri_tram(nc, d2, o_dan, fact):  # toạ độ 56 trạm: UTM 49N; thiếu
         tram = tram.unionByName(tram_uoc)  # ghép vào danh sách trạm
     kc_tam = F.round(F.sqrt((F.col("x_m") - F.col("cx")) ** 2 + (F.col("y_m") - F.col("cy")) ** 2))  # khoảng cách trạm - tâm dân cư
     tram = (them_toa_do_utm(nc, tram)  # toạ độ UTM
-            .join(tam.select("ma_tram", "cx", "cy"), "ma_tram", "left")  # gắn tâm dân cư
+            .join(tam.select(F.col("ma_tram").alias("ma_xa"), "cx", "cy"), "ma_xa", "left")  # gắn tâm dân cư của xã chứa trạm
             .withColumn("kc_tram_tam_dan_cu_m", kc_tam).drop("cx", "cy"))  # khoảng cách, bỏ cột phụ
-    tp = kiem_hinh_hoc_tram(tram.toPandas(), d2["ranh_gioi"])  # 56 dòng -> pandas, kiểm tra hình học trên driver
+    tp = kiem_hinh_hoc_tram(tram.toPandas(), d2["ranh_gioi"])  # mỗi trạm một dòng -> pandas, kiểm tra hình học trên driver
     tram = nc.luu(nc.tao_df(tp), "silver/dim_tram")  # ghi Silver và đọc lại
     n_tram = tram.count()  # số trạm
     nc.log.info("3. Tram: %d (nhap tay %d, uoc luong %d); ngoai ranh gioi xa: %d; cach tam dan cu > 3 km: %d", n_tram,  # in thống kê
@@ -153,11 +156,11 @@ def vi_tri_tram(nc, d2, o_dan, fact):  # toạ độ 56 trạm: UTM 49N; thiếu
 def kiem_hinh_hoc_tram(tp, gj):  # trạm có nằm trong ranh giới xã của chính nó, cách biên bao xa, có trùng toạ độ (pandas)
     vong = {f["properties"]["ma_tram"]: cac_vong(f["geometry"]) for f in gj["features"]}  # các vòng toạ độ (độ) theo xã
     vong_m = {k: [np.column_stack(utm49n(v[:, 0], v[:, 1])) for v in vs] for k, vs in vong.items()}  # các vòng đổi sang mét
-    tp["trong_ranh_gioi_xa"] = [trong_da_giac(r.lon, r.lat, vong.get(r.ma_tram, [])) for r in tp.itertuples()]  # điểm trong đa giác?
+    tp["trong_ranh_gioi_xa"] = [trong_da_giac(r.lon, r.lat, vong.get(r.ma_xa, [])) for r in tp.itertuples()]  # điểm trong đa giác?
     tp["kc_ngoai_ranh_gioi_m"] = [0.0 if r.trong_ranh_gioi_xa  # nằm trong -> 0
-                                  else round(kc_toi_bien(r.x_m, r.y_m, vong_m.get(r.ma_tram, [])), 1)  # nằm ngoài: cách biên bao xa (m)
+                                  else round(kc_toi_bien(r.x_m, r.y_m, vong_m.get(r.ma_xa, [])), 1)  # nằm ngoài: cách biên bao xa (m)
                                   for r in tp.itertuples()]  # (tiếp) từng trạm
-    xy = tp[["x_m", "y_m"]].values  # toạ độ 56 trạm
+    xy = tp[["x_m", "y_m"]].values  # toạ độ các trạm
     dd = np.hypot(xy[:, None, 0] - xy[None, :, 0], xy[:, None, 1] - xy[None, :, 1])  # ma trận khoảng cách trạm - trạm
     np.fill_diagonal(dd, np.inf)  # bỏ khoảng cách với chính nó
     tp["cap_trung_toa_do_50m"] = (dd < 50).any(1).astype(int)  # trạm có trạm khác cách dưới 50 m (nghi trùng toạ độ)
@@ -250,7 +253,7 @@ def phan_nhom_xa(nc, d2, o_dan, dan_B):  # T4: phân loại xã theo địa hìn
           .groupBy("ma_tram").agg(tb_theo_dan(nc, "slope_deg").alias("doc_tb_theo_dan"),  # độ dốc TB theo dân
                                   tb_theo_dan(nc, "elev_m").alias("cao_tb_theo_dan"))  # độ cao TB theo dân
           .join(F.broadcast(d2["dm"].select("ma_tram", "ten_day_du", "quan_huyen", "loai_dv", "ma_quan")), "ma_tram"))  # thông tin xã
-    nui = (F.col("loai_dv") == "Xã") & ((F.col("doc_tb_theo_dan") > 5) | (F.col("cao_tb_theo_dan") > 50))  # quy tắc A7
+    nui = (F.col("loai_dv") == "Xã") & ((F.col("doc_tb_theo_dan") > NUI_DOC_DO) | (F.col("cao_tb_theo_dan") > NUI_CAO_M))  # quy tắc A7
     nhom = (F.when(F.col("loai_dv") == "Phường", NHOM_PHUONG)  # phường
             .when(F.col("mien_nui_dia_hinh"), NHOM_MIEN_NUI).otherwise(NHOM_DONG_BANG))  # xã miền núi / xã đồng bằng
     xa = xa.withColumn("mien_nui_dia_hinh", nui).withColumn("nhom", nhom)  # thêm hai cột phân loại
@@ -309,11 +312,11 @@ def bang_qa_tram(nc, tp, ds_t):  # bảng qa_stations và tram_y_te_56 (toạ đ
     qs = qs.rename(columns={"ten_day_du": "ten", "trong_ranh_gioi_xa": "trong_ranh_gioi", "nguon_toa_do": "nguon"})  # giữ tên cột cũ
     nc.xuat("qa_stations.csv", qs[["ma_tram", "ten", "trong_ranh_gioi", "nguon", "cap_trung_toa_do_50m",  # cột cũ
                                    "kc_ngoai_ranh_gioi_m", "kc_tram_tam_dan_cu_m", "kc_toi_nut_duong_m"]],  # cột mới thêm ở cuối
-            S, note="kiem tra toa do 56 tram (A5, A13)")  # vào hàng chờ
+            S, note=f"kiem tra toa do {len(tp)} tram (A5, A13)")  # vào hàng chờ
     nc.xuat("tram_y_te_56.csv", tp[["ma_tram", "ten_tram", "ten_day_du", "quan_huyen", "loai_dv", "lon", "lat", "x_m", "y_m",  # bảng trạm
                                     "nguon_toa_do", "uoc_luong", "trong_ranh_gioi_xa", "kc_ngoai_ranh_gioi_m",  # (tiếp)
                                     "kc_tram_tam_dan_cu_m", "cap_trung_toa_do_50m", "dong_excel"]],  # (tiếp)
-            S, note="56 tram: toa do, nam trong ranh gioi xa, khoang cach toi tam dan cu (A5, A13)")  # vào hàng chờ
+            S, note=f"{len(tp)} tram: toa do, nam trong ranh gioi xa, khoang cach toi tam dan cu (A5, A13)")  # vào hàng chờ
 
 
 def qa_buoc_3(nc, o_dan, a, tp, tong, n_o):  # các dòng kiểm tra chất lượng (qa_summary.csv) của Bước 3

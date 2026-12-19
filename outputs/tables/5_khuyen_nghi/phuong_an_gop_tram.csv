@@ -1,0 +1,18 @@
+﻿thu_tu_xet,ma_tram,ten_tram,quan_huyen,cskcb_2km,dan_phuc_vu,ket_luan,ly_do,tram_nhan_chinh,kc_toi_tram_nhan_m,di_xa_them_tb_m,xa_bi_gop_nq1251
+1,TYT15,Trạm Y tế phường Tân Chính,Quận Thanh Khê,11,6337,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,1386.0,861.0,True
+2,TYT45,Trạm Y tế phường Nam Dương,Quận Hải Châu,9,5854,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Hòa Thuận Đông,1266.0,909.0,True
+3,TYT18,Trạm Y tế phường Thạc Gián,Quận Thanh Khê,11,12657,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,1446.0,1022.0,True
+4,TYT41,Trạm Y tế phường Hải Châu II,Quận Hải Châu,10,13212,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,1414.0,856.0,True
+5,TYT42,Trạm Y tế phường Phước Ninh,Quận Hải Châu,11,7609,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường An Hải Tây,1089.0,888.0,True
+6,TYT47,Trạm Y tế phường Bình Thuận,Quận Hải Châu,7,8001,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Hòa Thuận Đông,636.0,398.0,True
+7,TYT17,Trạm Y tế phường Vĩnh Trung,Quận Thanh Khê,10,14661,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,1247.0,886.0,True
+8,TYT46,Trạm Y tế phường Bình Hiên,Quận Hải Châu,10,18593,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Hòa Thuận Đông,890.0,376.0,True
+9,TYT16,Trạm Y tế phường Chính Gián,Quận Thanh Khê,10,14900,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Hòa Khê,1161.0,817.0,True
+10,TYT40,Trạm Y tế phường Hải Châu I,Quận Hải Châu,9,13324,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,1150.0,507.0,True
+11,TYT14,Trạm Y tế phường Xuân Hà,Quận Thanh Khê,6,15241,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Hòa Khê,1108.0,572.0,True
+12,TYT39,Trạm Y tế phường Thạch Thang,Quận Hải Châu,6,16996,Giữ lại,"Gộp thì Trạm Y tế phường Tam Thuận phải phục vụ 86.685 người, quá trần 76.954",,,,False
+13,TYT11,Trạm Y tế phường Tam Thuận,Quận Thanh Khê,8,19759,Nên gộp,Không ai ra ngoài 3 km; trạm nhận cách dưới 2 km; không trạm nào phải phục vụ quá 76.954 người,Trạm Y tế phường Thạch Thang,508.0,319.0,True
+14,TYT44,Trạm Y tế phường Hòa Thuận Đông,Quận Hải Châu,7,27360,Giữ lại,"Gộp thì Trạm Y tế phường Thạch Thang phải phục vụ 79.620 người, quá trần 76.954",,,,True
+15,TYT55,Trạm Y tế phường An Hải Tây,Quận Sơn Trà,7,18805,Giữ lại,"Gộp thì Trạm Y tế phường Thạch Thang phải phục vụ 79.330 người, quá trần 76.954",,,,True
+16,TYT43,Trạm Y tế phường Hòa Thuận Tây,Quận Hải Châu,6,24118,Giữ lại,"Gộp thì Trạm Y tế phường Hòa Thuận Đông phải phục vụ 79.675 người, quá trần 76.954",,,,False
+17,TYT02,Trạm Y tế phường Khuê Trung,Quận Cẩm Lệ,6,41145,Giữ lại,"Trạm nhận phần lớn dân (Trạm Y tế phường Hòa Thọ Đông) cách 2.679 m, xa hơn 2 km",,,,False

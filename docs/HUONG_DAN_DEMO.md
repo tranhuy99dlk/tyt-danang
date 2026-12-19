@@ -4,10 +4,11 @@ Kịch bản từng bước để trình bày đồ án MIS5007 như một **s�
 Mỗi bước của kịch bản có bốn phần: **Thao tác** (bấm gì, mở file nào), **Nói** (câu mẫu), **Người xem thấy**, **Vì sao**.
 
 **Số liệu dùng trong tài liệu này:**
-- Mọi con số lấy từ lần chạy ngày 14/12/2026 và dẫn về file trong `outputs/tables/`.
-- Lần chạy này dùng code đã tối ưu (báo cáo mục 5.4). So với lần chạy 27/11/2026, mọi bảng kết quả và hình **giống từng byte**, trừ ngày nạp,
-  giờ ghi và thời gian chạy (`logs/kiem_chung_toi_uu_code_20261214.log`).
-- Nếu đã đổi dữ liệu rồi chạy lại, **đọc số mới từ file**, không đọc số trong tài liệu này.
+- Mọi con số là của **cấu hình mặc định** (ngưỡng 3 km, 56 trạm) và dẫn về file trong `outputs/tables/`. Lần chạy gần nhất: 19/12/2026
+  (`logs/spark_5_buoc_20261219T062544Z.log`).
+- Đợt tối ưu code ngày 14/12 và phần nhập ngưỡng, trạm, khảo sát ngày 19/12/2026 không làm đổi số khi giữ cấu hình mặc định
+  (`logs/kiem_chung_toi_uu_code_20261214.log`, `logs/kiem_chung_tham_so_khao_sat_20261219.log`).
+- Nếu đã đổi dữ liệu, ngưỡng hoặc số trạm rồi chạy lại, **đọc số mới từ file**, không đọc số trong tài liệu này.
   Task **4 – Tóm tắt kết quả** in sẵn các số chính, mỗi số kèm tên file nguồn.
 
 Cách cài và chạy: [HUONG_DAN_CHAY.md](HUONG_DAN_CHAY.md). Nội dung báo cáo đầy đủ: [BAO_CAO_7_GIAI_DOAN.md](BAO_CAO_7_GIAI_DOAN.md).
@@ -41,9 +42,9 @@ Cách cài và chạy: [HUONG_DAN_CHAY.md](HUONG_DAN_CHAY.md). Nội dung báo c
 | | Nội dung |
 |---|---|
 | Người dùng | Ban lãnh đạo Sở Y tế (ra quyết định), nhóm phân tích (vận hành hằng năm) |
-| Đầu vào | 158 file nguồn mở (1.066 MB, `data/manifest_raw.csv`) + 2 file Excel nhóm chuẩn bị + 4 bảng tham chiếu |
+| Đầu vào | 158 file nguồn mở (1.066 MB, `data/manifest_raw.csv`) + 2 file Excel nhóm chuẩn bị + 4 bảng tham chiếu; ngưỡng nghiên cứu và mục tiêu nhập ở `tham_so.toml`, kết quả khảo sát nhập ở `data/khao_sat/diem_khao_sat.xlsx` |
 | Xử lý | Thu thập đa nguồn → hồ dữ liệu Bronze / Silver / Gold → pipeline Spark 5 bước → báo cáo → màn hình tóm tắt tự kiểm tra |
-| Đầu ra | 51 bảng CSV, 8 hình, 14 bảng Gold Parquet, sổ truy vết SHA-256 |
+| Đầu ra | 58 bảng CSV, 8 hình, 1 file bản đồ KML để đi khảo sát, 15 bảng Gold Parquet, sổ truy vết SHA-256 |
 | Giá trị | Biết chính xác 2.624 người ở xa trạm hơn 5 km nằm ở đâu và vì sao; biết thêm 5 trạm đúng chỗ thì tỷ lệ dân trong 3 km tăng từ 98,69% lên 99,53% |
 
 ### Giới thiệu sản phẩm trong 2 phút
@@ -56,7 +57,7 @@ Dùng khi giới thiệu cho người không cần xem kỹ thuật. Mỗi dòng
 | Giải pháp | "Một pipeline dữ liệu lớn chạy bằng một phím: gom dữ liệu dân số, đường, độ cao với toạ độ 56 trạm, xử lý bằng Spark, ra chỉ số, bản đồ và khuyến nghị." | Cây thư mục `scripts/` |
 | Kết quả | "98,69% dân sống trong 3 km tới trạm. Nhưng 2 xã miền núi chỉ đạt 47,87%. Thêm 5 điểm đúng chỗ thì tỷ lệ chung lên 99,53%." | `3_mo_ta_kpi/kpi_tong_hop_spark.csv`, hình `h9_truoc_sau_de_xuat.png` |
 | Tin cậy | "48 phép đối soát đều đạt. Mỗi con số có file nguồn và mã SHA-256. Sau mỗi lần chạy, máy tự kiểm tra và báo SẴN SÀNG." | Màn hình tóm tắt trong Terminal |
-| Cách dùng | "Khi dời trạm hoặc có số dân năm mới: sửa file đầu vào, bấm một phím, đọc lại đúng các bảng này." | Mục 5 của tài liệu này |
+| Cách dùng | "Sở đặt mục tiêu 99,8% dân, hay muốn có 60 trạm: ghi một con số, bấm một phím, máy trả lời cần thêm mấy điểm và đặt ở đâu." | Mục 5 của tài liệu này |
 | Giới hạn | "Dân số là ước tính mô hình WorldPop. Ngưỡng 3 km là giả định của nhóm. Toạ độ trạm chưa kiểm chứng thực địa." | Mục 10 |
 
 ### Ba thông điệp người nghe phải nhớ
@@ -113,11 +114,13 @@ Dùng khi giới thiệu cho người không cần xem kỹ thuật. Mỗi dòng
 
 ### Màn hình tóm tắt trông như thế nào
 
-Đây là kết quả thật của lần chạy 14/12/2026. Cùng nội dung có trong `logs/tom_tat_ket_qua_<giờ>.log`.
+Đây là kết quả thật của lần chạy toàn bộ dự án ngày 20/12/2026 (giờ Việt Nam), cấu hình mặc định (`logs/tom_tat_ket_qua_20261219T174122Z.log`, giờ UTC trong tên file).
 
 ```
 TÓM TẮT KẾT QUẢ – kiểm tra trước khi demo (chỉ đọc bảng trong outputs/tables/, không tính số mới)
 1. KIỂM TRA
+  Cấu hình             : mặc định (tham_so.toml)
+  Trạm y tế            : 56 trạm đang dùng; 0 thêm; 0 bỏ; 0 không có toạ độ nên dùng vị trí ước lượng (A5)
   Đối soát             : 48/48 phép ĐẠT  (7_kiem_chung/doi_soat_spark.csv)
   Kiểm tra chất lượng  : 28 kiểm tra, 21 ĐẠT, 7 CẦN XEM (cảnh báo, không phải lỗi)  (7_kiem_chung/qa_summary.csv)
       CẦN XEM [Sai toạ độ] Trạm nằm ngoài ranh giới xã của chính nó: 8
@@ -127,8 +130,9 @@ TÓM TẮT KẾT QUẢ – kiểm tra trước khi demo (chỉ đọc bảng tro
       CẦN XEM [Lệch tổng] WorldPop 2023 so với số liệu NQ 1251 (17 đơn vị/nhóm): MAPE (%): 21.2
       CẦN XEM [Lệch tổng] WorldPop 2024: bản ghi lệch số liệu NQ 1251 trong ±3% (quy tắc thiết kế): 2/17
       CẦN XEM [Lệch tổng] WorldPop 2024 so với số liệu NQ 1251 (17 đơn vị/nhóm): MAPE (%): 21.0
-  Sổ kết quả (SHA-256) : 57 file, 57 ĐẠT  (7_kiem_chung/kiem_tra_run_manifest.csv)
-  Đối chiếu NQ 1251    : 17 xa gop thanh 8 don vi - code va file tham chieu KHOP  (logs/spark_5_buoc_20261214T115946Z.log)
+  Sổ kết quả (SHA-256) : 64 file, 64 ĐẠT  (7_kiem_chung/kiem_tra_run_manifest.csv)
+  Đối chiếu NQ 1251    : 17 xa gop thanh 8 don vi - code va file tham chieu KHOP  (logs/spark_5_buoc_<giờ>.log)
+  Khảo sát thực địa    : 0 thực địa, 0 đã loại, 5 chưa khảo sát  (nhập ở data/khao_sat/diem_khao_sat.xlsx)
 2. CON SỐ CHÍNH (năm hiện trạng là ước tính WorldPop; sau 2024 là dự báo)
   Tổng dân 56 xã/phường năm 2024 (WorldPop, ước tính)           1.177.774 người
   Tổng dân 60+ năm 2024                                           134.755 người
@@ -139,6 +143,14 @@ TÓM TẮT KẾT QUẢ – kiểm tra trước khi demo (chỉ đọc bảng tro
       (nguồn: 3_mo_ta_kpi/kpi_tong_hop_spark.csv)
   Tỷ lệ dân trong 3 km nếu thêm 5 điểm đề xuất                      99,53 %
       (nguồn: 5_khuyen_nghi/greedy_before_after.csv, dòng K = 5; K = 0 là hiện trạng)
+  Cần thêm để đạt 99,5 / 99,8 / 99,9 / 100% dân trong 3 km   5 / 10 / 13 / 41 điểm
+      (nguồn: 5_khuyen_nghi/so_diem_can_them.csv; vị trí 10 điểm đang chọn: 5_khuyen_nghi/greedy_sites.csv; mức khác: ghi muc_tieu_phu_pct rồi chạy lại)
+  Ứng viên gộp trạm (A15) nên gộp theo 3 điều kiện (A22)            12/17 trạm (12 ở xã NQ 1251 cũng gộp)
+  Trong 3 km: 56 trạm (hiện trạng)                                  98,69 %  (đường đi 96,1%, trung vị 611 m)
+  Trong 3 km: 44 trạm - gộp theo quy tắc (A15, A22)                 98,69 %  (đường đi 96,09%, trung vị 728 m)
+  Trong 3 km: 47 trạm - NQ 1251, giữ trạm tốt nhất mỗi nhóm         98,69 %  (đường đi 96,1%, trung vị 647 m)
+  Trong 3 km: 47 trạm - NQ 1251, giữ trạm kém nhất mỗi nhóm         98,69 %  (đường đi 96,09%, trung vị 699 m)
+      (nguồn: 5_khuyen_nghi/phuong_an_gop_tram.csv, 5_khuyen_nghi/so_sanh_gop_tram_nq1251.csv)
   Tổng dân 56 xã năm 2030 – DỰ BÁO, không phải số đo            1.214.516 người (khoảng 80%: 1.205.428 – 1.223.605)
       (nguồn: 6_du_bao/forecast_total_2030.csv)
   Tỷ lệ dân trong 3 km năm 2030 – DỰ BÁO, giữ 56 trạm               98,69 %
@@ -146,20 +158,25 @@ TÓM TẮT KẾT QUẢ – kiểm tra trước khi demo (chỉ đọc bảng tro
   Byte phải quét: CSV phẳng (P2) so với Parquet phân vùng (P1)        38,79 lần
       (nguồn: 7_kiem_chung/so_sanh_parquet_csv.csv, cột byte_quet_gap_bao_nhieu_lan_P1)
 3. THỜI GIAN 5 BƯỚC SPARK (lần chạy mới nhất)
-  Bước 1  Doc                       3.4 giây    34 job Spark
-  Bước 2  Kiem tra & lam sach      12.1 giây    94 job Spark
-  Bước 3  Bien doi                  7.5 giây   105 job Spark
-  Bước 4  Tong hop                 12.4 giây   144 job Spark
-  Bước 5  Ghi                       5.8 giây    62 job Spark
-  Tổng 5 bước: 41.2 giây, 439 job Spark  (nguồn: 7_kiem_chung/thoi_gian_5_buoc.csv)
+  Bước 1  Doc                       4.7 giây    34 job Spark
+  Bước 2  Kiem tra & lam sach      16.6 giây    98 job Spark
+  Bước 3  Bien doi                  9.8 giây   105 job Spark
+  Bước 4  Tong hop                 13.2 giây   144 job Spark
+  Bước 5  Ghi                       7.8 giây    63 job Spark
+  Tổng 5 bước: 52.1 giây, 444 job Spark  (nguồn: 7_kiem_chung/thoi_gian_5_buoc.csv)
 4. KẾT LUẬN: SẴN SÀNG DEMO – hình ở outputs/figures/, bảng ở outputs/tables/, kịch bản ở docs/HUONG_DAN_DEMO.md
 ```
 
 Cách đọc:
-- **Phần 1** quyết định kết luận. Một phép đối soát `LỆCH`, một file sai mã SHA-256, hoặc không thấy dòng NQ 1251 `KHOP` đều làm kết luận thành
-  `CHƯA SẴN SÀNG`.
+- **Hai dòng đầu** (`Cấu hình`, `Trạm y tế`) cho biết đang dùng ngưỡng nào, bao nhiêu trạm. Đổi ngưỡng hoặc file trạm thì dòng `Cấu hình` ghi
+  `ĐÃ ĐỔI` kèm từng mục, và 34 phép so với bộ số 19/11/2026 ghi `BỎ QUA` (mục 5.2).
+- **Phần 1** quyết định kết luận. Một phép đối soát `LỆCH`, một file sai mã SHA-256, không thấy dòng NQ 1251 `KHOP`, một dòng trạm hoặc ô khảo sát
+  nhập sai, hay ngưỡng đã đổi mà chưa chạy lại đều làm kết luận thành `CHƯA SẴN SÀNG`.
 - **7 dòng `CẦN XEM`** là cảnh báo đã biết về dữ liệu, không phải lỗi. Máy in ra để không giấu, nhưng không làm hỏng kết luận.
-- **Phần 2** là số dùng khi nói. Mỗi số có tên file nguồn bên dưới, đúng quy tắc "không bịa số".
+- **Phần 2** là số dùng khi nói. Mỗi số có tên file nguồn bên dưới, đúng quy tắc "không bịa số". Dòng `Cần thêm để đạt …` trả lời sẵn câu
+  "cần bao nhiêu trạm"; khi bạn nhập mục tiêu trong `tham_so.toml` thì có thêm dòng `Đang chọn: …`, và có thể thêm một dòng giải thích ngay dưới
+  (mục tiêu không đạt được, nơi tới được chưa đạt mục tiêu, muốn nhiều trạm hơn số cần, hay muốn ít trạm hơn số đang có: hướng dẫn chạy, mục A10, phần 1b).
+  Năm dòng `Ứng viên gộp trạm …` / `Trong 3 km: …` so mạng lưới hiện nay với phương án gộp theo quy tắc và hai kịch bản NQ 1251 (A22).
 - **Phần 3** cho biết bước nào tốn thời gian nhất (Bước 2 và Bước 4).
 
 ---
@@ -175,7 +192,7 @@ Cách đọc:
 Thời gian chạy trực tiếp lấy từ lần chạy 14/12/2026:
 - Cả bốn phần mất khoảng 50 giây. Đó là khoảng cách giữa giờ trong tên hai file `logs/1b_chuyen_doi_bronze_20261214T115941Z.log` và
   `logs/tom_tat_ket_qua_20261214T120031Z.log`.
-- Riêng Spark mất 42 giây (`logs/spark_5_buoc_20261214T115946Z.log`, dòng `Thoi gian chay`).
+- Riêng Spark mất 42 giây (`logs/spark_5_buoc_20261214T115946Z.log`, dòng `Thoi gian chay`); lần chạy 19/12/2026 mất 51 giây (`logs/spark_5_buoc_20261219T062544Z.log`).
 
 ---
 
@@ -206,7 +223,7 @@ Kịch bản đi theo 7 giai đoạn của vòng đời phân tích dữ liệu 
 | | |
 |---|---|
 | **Thao tác** | Bấm **Cmd + Shift + B**. Trong khi chạy (khoảng một phút), chỉ vào Terminal. Chạy xong, cuộn Terminal tới khối `TÓM TẮT KẾT QUẢ` |
-| **Nói** | "Một phím chạy cả bốn phần: thu thập → Spark 5 bước → báo cáo → tự kiểm tra. Đây là `BUOC 1 - Doc`, `BUOC 2 - Kiem tra & lam sach` … `BUOC 5 - Ghi`. Dòng `pop_100m_raw` ghi `tho 3006720` và `sach 408264`: 3 triệu dòng thô chỉ còn khoảng 408 nghìn dòng có dân trong phạm vi. Cuối cùng máy tự đọc lại kết quả và in một màn hình tóm tắt: 48/48 phép đối soát đạt, 57/57 file đúng mã SHA-256, kết luận **SẴN SÀNG DEMO**. Không ai phải mở từng file để kiểm tay." |
+| **Nói** | "Một phím chạy cả bốn phần: thu thập → Spark 5 bước → báo cáo → tự kiểm tra. Đây là `BUOC 1 - Doc`, `BUOC 2 - Kiem tra & lam sach` … `BUOC 5 - Ghi`. Dòng `pop_100m_raw` ghi `tho 3006720` và `sach 408264`: 3 triệu dòng thô chỉ còn khoảng 408 nghìn dòng có dân trong phạm vi. Cuối cùng máy tự đọc lại kết quả và in một màn hình tóm tắt: 48/48 phép đối soát đạt, 60/60 file đúng mã SHA-256, kết luận **SẴN SÀNG DEMO**. Không ai phải mở từng file để kiểm tay." |
 | **Người xem thấy** | 5 khối `BUOC`; dòng `Doi chieu NQ 1251 … KHOP`; dòng `Doi soat: 48 phep, 0 LECH.`; khối `TÓM TẮT KẾT QUẢ` gồm 4 phần (mục 1) |
 | **Vì sao** | Chứng minh pipeline lặp lại được và tự kiểm tra: không chạy tay từng bước, không kiểm tay từng file |
 
@@ -262,6 +279,16 @@ Nguồn số: `6_du_bao/forecast_model_choice.csv`, `6_du_bao/forecast_total_203
 | **Người xem thấy** | Kết luận `SẴN SÀNG DEMO`; cột `ket_qua` toàn `ĐẠT`; bảng số liệu chốt có cột `file`, `sha256_file` |
 | **Vì sao** | Kết thúc bằng mức độ tin cậy, giới hạn và cách đưa vào sử dụng |
 
+### (+2 phút, tuỳ chọn) Đổi ngưỡng ngay trước khán giả
+
+| | |
+|---|---|
+| **Thao tác** | Mở `tham_so.toml`, sửa `nguong_chinh_km = 3` thành `5`, lưu, bấm **Cmd + Shift + B**. Chạy xong, chỉ vào dòng `Cấu hình : ĐÃ ĐỔI` và các dòng "trong 5 km" của màn hình tóm tắt, rồi mở lại hình h9 |
+| **Nói** | "Ngưỡng là giả định của nghiên cứu nên không viết cứng trong code. Với 5 km, 99,78% dân đã ở trong ngưỡng, và các điểm đề xuất chuyển sang nơi khác vì bán kính phủ rộng hơn. 34 phép so với bộ số cũ được bỏ qua có ghi lý do; 14 phép kiểm tra nội bộ vẫn phải đạt." |
+| **Vì sao** | Cho thấy sản phẩm dùng lại được khi Sở có tiêu chí khác, không phải sửa code |
+
+**Xong phần này phải sửa lại thành `3` và chạy lại**, vì mọi con số khác trong kịch bản là của ngưỡng 3 km.
+
 ### (+3 phút, tuỳ chọn) Cụm HDFS / YARN – chỉ khi đã chuẩn bị trước
 
 | | |
@@ -297,15 +324,19 @@ Phần này dành cho người **dùng** kết quả (Sở Y tế, nhóm phân t
 
 ### 5.1 Trả lời câu hỏi của Sở Y tế từ bảng kết quả
 
-Bảy câu hỏi hay gặp nhất. Danh sách đầy đủ "câu hỏi nào xem file nào": [HUONG_DAN_CHAY.md mục C.1](HUONG_DAN_CHAY.md#c1-câu-hỏi-nào-xem-file-nào).
+Mười câu hỏi hay gặp nhất. Danh sách đầy đủ "câu hỏi nào xem file nào": [HUONG_DAN_CHAY.md mục C.1](HUONG_DAN_CHAY.md#c1-câu-hỏi-nào-xem-file-nào).
 
 | Câu hỏi | Mở file (trong `outputs/tables/`) | Đọc | Câu trả lời hiện tại |
 |---|---|---|---|
 | Bao nhiêu % dân sống trong 3 km tới trạm? | `3_mo_ta_kpi/kpi_tong_hop_spark.csv` | 3 dòng loại "KPI chính" | 98,69% (chim bay); 96,10% (theo đường); 99,71% trong 15 phút xe máy |
 | Xã nào yếu nhất? | `3_mo_ta_kpi/kpi_theo_xa_spark.csv` | sắp tăng dần cột `ty_le_trong_3km_pct` | Hòa Ninh 42,19%; Hòa Bắc 56,52% |
 | Ai ở xa, vì sao? | `4_chan_doan/white_zones.csv`, hình h1, h2 | `loai_vung`, `nguyen_nhan` | 2.624 người cách trạm trên 5 km (`kpi_tong_hop_spark.csv`); 91 trong 98 cụm mang cả địa hình và dân cư phân tán |
+| Cần thêm bao nhiêu trạm để đạt x% dân? | `5_khuyen_nghi/so_diem_can_them.csv` | `so_diem_can_them` | Cấu hình mặc định 3 km, hiện 98,69%: 5 điểm thì 99,53%, 10 điểm thì 99,82%, 13 điểm thì 99,91%; 41 điểm thì 100% (làm tròn; còn khoảng 1 người ngoài ngưỡng) |
+| Trạm nào không thể thiếu? | `5_khuyen_nghi/cham_diem_tram.csv` | `hang`, `dan_chi_tram_nay_phu` | Cấu hình mặc định 3 km: 19/56 trạm là trạm duy nhất trong 3 km của ít nhất một người (17 trạm của từ 144 người trở lên); nhiều nhất là Hòa Khương 11.685 người. Bảng để rà soát, không phải đề nghị đóng trạm nào (A16) |
 | Nên đặt thêm trạm ở đâu? | `5_khuyen_nghi/greedy_sites.csv`, `5_khuyen_nghi/greedy_before_after.csv`, hình h9 | `thu_tu`, `xa`; `ty_le_3km` theo `K` | 5 điểm đầu ở Hòa Phong, Hòa Ninh, Hòa Nhơn, Hòa Bắc, Hòa Khương; tỷ lệ 3 km từ 98,69% lên 99,53% |
+| Đi khảo sát các điểm đó ở đâu? | `5_khuyen_nghi/diem_khao_sat.csv`, bản đồ `5_khuyen_nghi/diem_khao_sat.kml` | `lat`, `lon`, `google_maps`; `ly_do_thay` | 5 toạ độ ở Hòa Vang kèm link Google Maps; điểm 2 và 4 đã có điểm thay thế vì dốc hoặc cách đường trên 50 m (A19, báo cáo mục 7.1) |
 | Trạm nào cần rà soát gộp? | `5_khuyen_nghi/ung_vien_gop_tram.csv` | `trang_thai_nq1251` | 17 ứng viên; 14 đã gộp theo NQ 1251; 3 chưa gộp (Hòa Thuận Tây, Thạch Thang, Khuê Trung). Đây là danh sách **rà soát**, không phải đề nghị đóng (A15, A16) |
+| Nếu gộp theo quy tắc thì gộp trạm nào, tỷ lệ còn bao nhiêu, so với NQ 1251? | `5_khuyen_nghi/phuong_an_gop_tram.csv`, `5_khuyen_nghi/so_sanh_gop_tram_nq1251.csv` | `ket_luan`, `ly_do`; `ty_le_trong_3km_pct`, `kc_trung_vi_m` theo `kich_ban` | Cấu hình mặc định: 12/17 nên gộp, cả 12 ở phường NQ 1251 đã gộp; còn 44 trạm vẫn 98,69% trong 3 km, trung vị 728 m (NQ 1251: 47 trạm, 647–699 m). Danh sách **rà soát** (A22) |
 | Trạm nào phục vụ quá nhiều / quá ít dân? | `3_mo_ta_kpi/tram_vung_phuc_vu_spark.csv` | `dan_phuc_vu` | Ít nhất Hòa Bắc 3.479 người; nhiều nhất Hòa Khánh Bắc 76.954 người; trung vị 19.488 người |
 | Đến 2030 thế nào? | `6_du_bao/forecast_total_2030.csv`, `6_du_bao/access_2030_total.csv` | `dan_2030` kèm khoảng 80% | **Dự báo** 1.214.516 người (80%: 1.205.428 – 1.223.605); giữ 56 trạm thì tỷ lệ 3 km vẫn 98,69% |
 
@@ -316,19 +347,24 @@ khác ngoài `outputs/`, để file gốc giữ đúng mã SHA-256 trong sổ `o
 
 | Khi nào | Làm gì | Đọc gì sau khi chạy |
 |---|---|---|
-| Dời trạm, có trạm mới | Sửa `data/raw/location-tyt.xlsx` bằng Excel (cột thứ ba dạng `vĩ độ, kinh độ`) → Cmd + Shift + B | Màn hình tóm tắt; `2_chat_luong/qa_stations.csv`; so `3_mo_ta_kpi/kpi_tong_hop_spark.csv` với bản trước |
+| Đặt mục tiêu % dân hoặc tổng số trạm | Trong `tham_so.toml`: `muc_tieu_phu_pct = 99.8` **hoặc** `tong_so_tram = 60` → Cmd + Shift + B | Dòng `Đang chọn: …` của màn hình tóm tắt; `5_khuyen_nghi/so_diem_can_them.csv`, `5_khuyen_nghi/greedy_sites.csv` |
+| Đổi ngưỡng nghiên cứu | Sửa số trong `tham_so.toml` → Cmd + Shift + B | Dòng `Cấu hình` của màn hình tóm tắt; `7_kiem_chung/tham_so_da_dung.csv` |
+| Dời, thêm, bỏ trạm | Trong `data/raw/location-tyt.xlsx`: sửa toạ độ để dời; thêm dòng tên `Trạm mới …` để thêm; ghi `BỎ` vào ô toạ độ để bỏ → Cmd + Shift + B | Dòng `Trạm y tế` của màn hình tóm tắt; `2_chat_luong/qa_stations.csv`; so `3_mo_ta_kpi/kpi_tong_hop_spark.csv` với bản trước |
+| Đi khảo sát về | Nhập toạ độ, `Chọn` / `Loại` vào ô vàng của `data/khao_sat/diem_khao_sat.xlsx`, lưu, đóng file → Cmd + Shift + B | `5_khuyen_nghi/do_phu_khao_sat.csv`; hình h7, h9 (sao xanh lá là vị trí thực địa) |
 | Danh sách CSKCB thay đổi | Sửa `data/raw/danh-sach-cskcb.xlsx` → Cmd + Shift + B | `2_chat_luong/cskcb_danang.csv`, `5_khuyen_nghi/tyt_cskcb.csv` |
 | WorldPop phát hành năm mới | Làm theo [HUONG_DAN_CHAY.md mục A10](HUONG_DAN_CHAY.md#a10-sửa-đầu-vào-đổi-tham-số-rồi-chạy-lại) (đổi `YEARS` / `BASE_YEAR`, tải thêm bằng `1a`) | `3_mo_ta_kpi/kpi_theo_nam_spark.csv` |
 
-Trước khi sửa, chép file Excel cũ ra chỗ khác để so sánh và quay lại khi cần. Mỗi lần chạy, Bronze thêm một thư mục ngày nạp mới
+Từng bước nhập cho bốn việc đầu: [HUONG_DAN_CHAY.md mục A10](HUONG_DAN_CHAY.md#a10-sửa-đầu-vào-đổi-tham-số-rồi-chạy-lại).
+Trước khi sửa, chép file cũ ra chỗ khác để so sánh và quay lại khi cần. Mỗi lần chạy, Bronze thêm một thư mục ngày nạp mới
 (chỉ thêm, không sửa), nên vẫn tra lại được dữ liệu cũ.
 
-**Sau khi cố ý đổi dữ liệu, màn hình tóm tắt sẽ báo `CHƯA SẴN SÀNG` – đó là điều bình thường:**
-- 34 trong 48 phép đối soát so với bộ số đã chốt ngày 19/11/2026 (`tests/tham_chieu_19_11_2026/`, các dòng `So voi 19/11/2026 – …`
-  trong `7_kiem_chung/doi_soat_spark.csv`).
-- Dữ liệu mới cho số mới nên các phép này `LỆCH`. Đây là **thay đổi thật do dữ liệu**, không phải lỗi code; đọc cột `spark` và
-  `pandas_hoac_nguon` để biết số nào đổi, đổi bao nhiêu.
-- 14 phép còn lại vẫn phải `ĐẠT`: bảo toàn số dòng và tổng dân, `_SUCCESS`, và các cách tính độc lập (KDTree, Spark SQL, pyproj,
+**Màn hình tóm tắt sau khi đổi:**
+- **Đổi mục tiêu % dân, tổng số trạm, số điểm, điều kiện gộp trạm:** KPI hiện trạng không đổi nên cả 48 phép đối soát vẫn chạy, nếu các tham số còn lại giữ như bộ chốt (ví dụ ngưỡng 3 km). Ngưỡng đã khác 3 km thì chỉ còn 14 phép.
+- **Đổi ngưỡng, file trạm hoặc file CSKCB:** 34 trong 48 phép đối soát là phép so với bộ số đã chốt ngày 19/11/2026 (`tests/tham_chieu_19_11_2026/`).
+  Các phép này ghi `BỎ QUA` kèm lý do, vì số mới khác bộ cũ là đương nhiên. Kết luận vẫn có thể là `SẴN SÀNG DEMO`.
+- **Đổi dữ liệu tải về** (năm WorldPop mới, mạng đường): 34 phép đó vẫn được so, sẽ `LỆCH`, và kết luận là `CHƯA SẴN SÀNG`. Đây là **thay đổi thật
+  do dữ liệu**, không phải lỗi code; đọc cột `spark` và `pandas_hoac_nguon` trong `7_kiem_chung/doi_soat_spark.csv` để biết số nào đổi, đổi bao nhiêu.
+- **14 phép còn lại luôn phải `ĐẠT`:** bảo toàn số dòng và tổng dân, `_SUCCESS`, và các cách tính độc lập (KDTree, Spark SQL, pyproj,
   đường đi ≥ chim bay). Phép nào trong nhóm này `LỆCH` thì đó mới là lỗi.
 - Chốt bộ tham chiếu mới là quyết định của nhóm, chưa có quy trình (báo cáo mục 5.4, khuyến nghị 3; câu hỏi còn mở số 4 ở cuối báo cáo).
 
@@ -336,9 +372,10 @@ Trước khi sửa, chép file Excel cũ ra chỗ khác để so sánh và quay 
 
 | Tham số | Ở đâu | Đổi được không |
 |---|---|---|
-| Số điểm đề xuất vẽ trên hình h9 | Biến môi trường `K_MAP` (mặc định 5) | Được: chỉ đổi hình |
-| Ngưỡng rà soát gộp trạm (A15) | `A15_NGUONG`, `MIN_KCB_1KM`, `MAX_TYT_GAN_M` đầu file `b4_khuyen_nghi.py` | Được, nhưng phải ghi vào A15: đổi để "khớp NQ 1251 hơn" làm p-value càng lạc quan |
-| Ngưỡng KPI chính 3 km | `MAIN_KM` trong `scripts/chung/common.py` | **Không nên.** Phép tính dùng `MAIN_KM`, nhưng tên cột và nhãn ghi cứng "3 km" (ví dụ `ty_le_trong_3km_pct`, "Tỷ lệ dân trong 3 km …"), nên số mới sẽ nằm dưới nhãn cũ. Muốn xem ngưỡng khác thì đọc các dòng độ nhạy có sẵn trong `kpi_tong_hop_spark.csv`: trong 2 km 95,18%, trong 5 km 99,78% |
+| Ngưỡng khoảng cách và thời gian, số điểm đề xuất, mục tiêu % dân, tổng số trạm mong muốn, số điểm khảo sát, điều kiện nơi khảo sát, quy tắc và điều kiện gộp trạm | `tham_so.toml`, phần 1 | Được: tên cột, nhãn, hình, điểm đề xuất và phương án gộp đổi theo. Ngưỡng mới là giả định mới, phải ghi lý do vào báo cáo (A1, A18, A19, A21, A22). Riêng `gop_tram_so_cskcb`, `gop_tram_ban_kinh_km` (A15): đổi để "khớp NQ 1251 hơn" làm p-value càng lạc quan |
+| Số trạm và vị trí trạm | `data/raw/location-tyt.xlsx` | Được: thêm, bỏ, dời (A20) |
+| Giả định khác: tốc độ đi lại, xã miền núi, địa hình khó, dân thưa, mức lệch tổng dân | `tham_so.toml`, phần 2 | Được, để thử độ nhạy |
+| Năm phân tích, tốc độ của từng loại đường, hộp bao | `scripts/chung/common.py` | Cẩn thận: gắn với dữ liệu đã tải; đổi năm hoặc hộp bao phải tải thêm dữ liệu |
 
 ---
 
@@ -350,7 +387,7 @@ và **mỗi file có một hàm mục lục ở cuối file**:
 | File | Hàm mục lục |
 |---|---|
 | `2_spark_5_buoc/b1_doc.py` … `b5_ghi.py`, `b4_khuyen_nghi.py`, `b4_du_bao.py` | `chay(...)` |
-| `2_spark_5_buoc/chay_spark.py`, `1_thu_thap/1b_…`, `1_thu_thap/1c_…`, `3_bao_cao/bao_cao.py`, `3_bao_cao/tom_tat_ket_qua.py` | `main()` |
+| `2_spark_5_buoc/chay_spark.py`, `1_thu_thap/1b_…`, `1_thu_thap/1c_…`, `3_bao_cao/diem_khao_sat.py`, `3_bao_cao/bao_cao.py`, `3_bao_cao/tom_tat_ket_qua.py` | `main()` |
 
 Ví dụ: mục lục của phần dự báo, cuối file `scripts/2_spark_5_buoc/b4_du_bao.py` (chép nguyên văn).
 
@@ -376,15 +413,17 @@ def chay(nc, d3, g):  # chạy phần 4.4; d3 = kết quả Bước 3 (Silver), 
 4. Di chuột lên tên hàm để xem chú thích của hàm.
 
 Thứ tự đọc cả dự án: [HUONG_DAN_CHAY.md mục A9](HUONG_DAN_CHAY.md#a9-chạy-từng-phần-debug-đọc-code). Bắt đầu từ `scripts/chung/common.py`:
-mọi tham số (ngưỡng 3 km `MAIN_KM` và bản đổi ra mét `MAIN_M`, năm, hộp bao `BBOX`, tên 3 nhóm địa bàn `NHOM_*`) nằm ở đó, các file khác chỉ dùng lại.
+file này đọc tham số bạn nhập trong `tham_so.toml` (bảng `THAM_SO`; 3 km thành `MAIN_KM`, đổi ra mét là `MAIN_M`) và giữ các hằng số khác (năm, hộp bao `BBOX`,
+tên 3 nhóm địa bàn `NHOM_*`); các file khác chỉ dùng lại.
 
 **Khi hội đồng hỏi "code có dễ bảo trì không":**
 
-> "Mỗi file có mục lục ở cuối; hàm dài nhất 67 dòng, trước khi tối ưu là 260 dòng. Hàm lồng trong hàm giảm từ 27 xuống 3. Công cụ kiểm tra
+> "Mỗi file có mục lục ở cuối; hàm dài nhất 54 dòng, trước khi tối ưu là 260 dòng. Hàm lồng trong hàm giảm từ 27 xuống 3. Công cụ kiểm tra
 > ruff không còn báo lỗi nào. Tối ưu không làm đổi kết quả: 45 trong 51 bảng CSV và cả 8 hình giống từng byte với lần chạy 27/11/2026;
 > 6 bảng còn lại chỉ khác ngày nạp, giờ ghi và thời gian chạy. Số job Spark vẫn là 439."
 
-Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`. Đo bằng module `ast` của Python trên mã nguồn trước (commit `36db677`) và sau.
+Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`, đo bằng module `ast` của Python trên mã nguồn trước (commit `36db677`) và sau. Số 54 dòng đo lại ngày
+19/12/2026 (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log`); cũng từ ngày đó Spark chạy 443 job, vì Bước 2 kiểm thêm trạm thêm và trạm bỏ.
 
 ---
 
@@ -402,7 +441,11 @@ Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`. Đo bằng module `ast` c�
 | Dòng in ra | Nghĩa là | Làm gì |
 |---|---|---|
 | `THIẾU FILE …` | Chưa chạy đủ pipeline, hoặc chạy hỏng giữa chừng | Bấm Cmd + Shift + B |
-| `Đối soát LỆCH: So voi 19/11/2026 – …` | Vừa đổi dữ liệu đầu vào: số mới khác bộ số đã chốt | Bình thường khi cố ý đổi dữ liệu (mục 5.2). Không đổi gì mà vẫn lệch thì dùng kết quả lần trước và ảnh chụp |
+| `Đã đổi nhưng CHƯA chạy lại toàn bộ (Cmd+Shift+B): …` | Đã sửa ngưỡng hoặc file Excel; bảng đang có là của cấu hình cũ | Bấm Cmd + Shift + B |
+| `location-tyt.xlsx dòng … không dùng được: …` | Một dòng trạm nhập sai nên không được tính | Sửa dòng đó theo lý do in ra, rồi Cmd + Shift + B |
+| `Ô khảo sát nhập sai, điểm …` | Một ô vàng trong file khảo sát không đọc được | Sửa ô đó theo lý do in ra, rồi Cmd + Shift + B |
+| `Đã sửa file khảo sát nhưng CHƯA tính lại (Cmd+Shift+B)` | File khảo sát mới hơn kết quả | Bấm Cmd + Shift + B |
+| `Đối soát LỆCH: So voi 19/11/2026 – …` | Dữ liệu tải về (WorldPop, mạng đường) đã đổi: số mới khác bộ số đã chốt | Bình thường khi cố ý tải dữ liệu mới (mục 5.2). Không đổi gì mà vẫn lệch thì dùng kết quả lần trước và ảnh chụp |
 | `Đối soát LỆCH: …` (phép khác) | Lỗi tính toán thật | Không dùng số; mở `7_kiem_chung/doi_soat_spark.csv` xem phép nào |
 | `Sổ kết quả CẦN XEM …` | Một file kết quả bị sửa sau khi ghi (ví dụ lưu đè từ Excel) | Bấm Cmd + Shift + B để ghi lại |
 | `Đối chiếu NQ 1251 không KHỚP` | Danh sách xã gộp trong code khác file tham chiếu | Mở log Spark mới nhất, tìm dòng `LECH` |
@@ -424,12 +467,17 @@ Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`. Đo bằng module `ast` c�
 | Vì sao không dùng `percentile_approx`? | Nó tính theo **ô**, không theo **người**; câu hỏi là "50% dân sống trong bao xa" nên phải có trọng số dân | `b4_tong_hop.py` (`phan_vi`) |
 | Vì sao UTM 49N? | 56 xã nằm từ 107,82°Đ tới 108,34°Đ, phần lớn thuộc múi 49 | `7_kiem_chung/pham_vi_da_nang_cu.csv` |
 | Tối ưu được gì? | Đợt 27/11/2026: `excluded_records` chỉ lưu khoá tham chiếu (dữ liệu giảm 72%), số lần quét cửa sổ giảm từ 25 xuống 15; tổng thời gian không đổi đáng kể. Đợt 14/12/2026: code đơn giản cho người mới (mục 6) và màn hình tóm tắt tự kiểm tra; kết quả giống từng byte, số job Spark không đổi | Báo cáo mục 5.3, 5.4; `7_kiem_chung/thoi_gian_5_buoc.csv`; `logs/kiem_chung_toi_uu_code_20261214.log` |
-| Làm sao biết kết quả đúng trước khi trình bày? | Sau mỗi lần chạy, `tom_tat_ket_qua.py` đọc lại đối soát, kiểm tra chất lượng, sổ SHA-256 và dòng NQ 1251, rồi kết luận `SẴN SÀNG DEMO` hoặc `CHƯA SẴN SÀNG` kèm việc cần xem | Mục 1 của tài liệu này, `scripts/3_bao_cao/tom_tat_ket_qua.py` |
+| Làm sao biết kết quả đúng trước khi trình bày? | Sau mỗi lần chạy, `tom_tat_ket_qua.py` đọc lại cấu hình, danh sách trạm, đối soát, kiểm tra chất lượng, sổ SHA-256, dòng NQ 1251 và phần khảo sát đã nhập, rồi kết luận `SẴN SÀNG DEMO` hoặc `CHƯA SẴN SÀNG` kèm việc cần xem | Mục 1 của tài liệu này, `scripts/3_bao_cao/tom_tat_ket_qua.py` |
 | Chạy trên YARN có nhanh hơn không? | Không: cụm chỉ có một máy, NodeManager chạy qua giả lập. Mục đích là chứng minh cùng code chạy phân tán được | `docs/KIEN_TRUC.md` mục 8 |
 | Executor bị giết giữa chừng thì sao? | Lần chạy YARN đầu tiên, 2 executor bị giết vì máy ảo Docker hết RAM; Spark tự chạy lại, kết quả vẫn ĐẠT. Sau đó giảm bộ nhớ executor xuống 1 GB | `docs/KIEN_TRUC.md` mục 8 |
 | Dự báo tin được không? | Backtest chỉ đo khả năng tái tạo chuỗi WorldPop, không đo sai số với dân số thật; luôn kèm khoảng 80% | `6_du_bao/forecast_backtest.csv`, `6_du_bao/forecast_model_choice.csv` |
+| Điểm đề xuất đã xét địa hình, đất đai chưa? | Mô hình chỉ tối ưu độ phủ. Bước điểm khảo sát loại ô dốc trên 8°, cao trên 150 m hoặc cách nút đường trên 50 m, nên 2 trong 5 điểm khảo sát được thay; tỷ lệ dân trong 3 km vẫn là 99,53%. Quỹ đất, quy hoạch, ngập lụt chưa có dữ liệu, phải khảo sát | `5_khuyen_nghi/diem_khao_sat.csv`, báo cáo mục 7.1 |
 | Ngưỡng 3 km lấy từ đâu? | Giả định của nhóm (A1), không phải quy định; luôn kèm 2 km, 5 km, đường đi, 15 phút | `3_mo_ta_kpi/kpi_tong_hop_spark.csv` |
-| Vì sao 17 trạm rà soát mà không đề nghị đóng? | Ngưỡng chọn sau khi biết NQ 1251 (lạc quan, A15); CSKCB không thay được chức năng dự phòng theo địa bàn của TYT (A16) | `5_khuyen_nghi/ung_vien_gop_tram.csv` |
+| Đổi sang 5 km thì sao? | Sửa một số trong `tham_so.toml` rồi chạy lại: bảng, nhãn, hình và điểm đề xuất đổi theo. Với 5 km thì 99,78% dân đã ở trong ngưỡng | `tham_so.toml`, `logs/kiem_chung_tham_so_khao_sat_20261219.log` |
+| Sở muốn 99,8% dân, hoặc muốn 60 trạm, thì cần làm gì? | Ghi con số đó vào `tham_so.toml`, máy trả lời cần thêm mấy điểm và đặt ở đâu. Số điểm theo thuật toán tham lam, gần tối ưu (A10, A21) | `5_khuyen_nghi/so_diem_can_them.csv`, `5_khuyen_nghi/greedy_sites.csv` |
+| Có thử được với nhiều hoặc ít trạm hơn 56 không? | Được: thêm dòng `Trạm mới …` hoặc ghi `BỎ` trong file toạ độ. Mọi trạm được coi có năng lực như nhau (A20) | `data/raw/location-tyt.xlsx`, dòng `Trạm y tế` của màn hình tóm tắt |
+| Khảo sát thực địa xong thì cập nhật thế nào? | Nhập toạ độ vào ô vàng của file khảo sát rồi chạy lại; hình và bảng độ phủ dùng vị trí thực địa. KPI hiện trạng chỉ đổi khi trạm thật được thêm vào file trạm | `data/khao_sat/diem_khao_sat.xlsx`, `5_khuyen_nghi/do_phu_khao_sat.csv` |
+| Vì sao 17 trạm rà soát mà không đề nghị đóng? | Ngưỡng chọn sau khi biết NQ 1251 (lạc quan, A15); CSKCB không thay được chức năng dự phòng theo địa bàn của TYT (A16). Phương án gộp theo quy tắc (12 trạm) cũng chỉ xét khoảng cách và số dân, chưa xét năng lực trạm (A22) | `5_khuyen_nghi/ung_vien_gop_tram.csv`, `5_khuyen_nghi/phuong_an_gop_tram.csv` |
 | Làm sao biết kết quả đúng? | 48 phép đối soát; mỗi con số có file nguồn và SHA-256 | `7_kiem_chung/doi_soat_spark.csv`, `7_kiem_chung/so_lieu_chot.csv` |
 
 ---
@@ -440,7 +488,7 @@ Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`. Đo bằng module `ast` c�
 |---|---|
 | CLO2 – kiến trúc lưu trữ có quản trị | Cây `data/lake/` (`source_system` / `ingestion_date`, `year` / `ma_quan`); `1_du_lieu_nguon/bronze_danh_muc.csv`; `data/manifest_raw.csv`; `outputs/run_manifest.csv` |
 | CLO3 – pipeline Spark có kiểm soát chất lượng / quarantine | `scripts/2_spark_5_buoc/` (5 bước), `2_chat_luong/spark_quarantine_tong_hop.csv`, `7_kiem_chung/doi_soat_spark.csv`, `7_kiem_chung/thoi_gian_5_buoc.csv`, kế hoạch thực thi trong `logs/`, màn hình tóm tắt tự kiểm tra; chạy được trên HDFS và YARN |
-| CLO4 – giá trị hỗ trợ quyết định | `3_mo_ta_kpi/kpi_tong_hop_spark.csv`, hình h1, h3, h9, `5_khuyen_nghi/ung_vien_gop_tram.csv`, `5_khuyen_nghi/greedy_before_after.csv`, `7_kiem_chung/so_lieu_chot.csv` |
+| CLO4 – giá trị hỗ trợ quyết định | `3_mo_ta_kpi/kpi_tong_hop_spark.csv`, hình h1, h3, h9, `5_khuyen_nghi/ung_vien_gop_tram.csv`, `5_khuyen_nghi/so_sanh_gop_tram_nq1251.csv`, `5_khuyen_nghi/greedy_before_after.csv`, `7_kiem_chung/so_lieu_chot.csv` |
 
 ---
 

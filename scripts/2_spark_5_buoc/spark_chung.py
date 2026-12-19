@@ -6,7 +6,7 @@ Mọi bước (b1_doc … b5_ghi) nhận một đối tượng `NguCanh` (ngữ 
 Đọc file này theo thứ tự:
   1. NguCanh.__init__      : tạo phiên Spark và các danh sách ghi nhận (đối soát, QA, hàng chờ kết quả)
   2. bronze / ghi / doc / luu: đọc Bronze, ghi Parquet rồi kiểm tra cờ _SUCCESS
-  3. buoc / xuat / gold     : khung 5 bước – đo thời gian, gửi bảng vào hàng chờ để Bước 5 ghi
+  3. buoc / xuat / gold / gold_nho: khung 5 bước – đo thời gian, gửi bảng vào hàng chờ để Bước 5 ghi
   4. kiem / qa_them         : ghi một phép đối soát / một kiểm tra chất lượng
 
 Hai cách chạy:
@@ -32,7 +32,7 @@ for _d in (SCRIPTS, CHUNG):  # hai thư mục chứa module của dự án
     if _d not in sys.path:  # nếu chưa có trong đường dẫn tìm module
         sys.path.insert(0, _d)  # thêm vào để import được
 DUONG_MODULE = CHUNG + os.pathsep + SCRIPTS  # chuỗi đường dẫn module truyền cho tiến trình Python con của Spark
-from common import ROOT, LAKE, LOGS, get_logger, set_java_home  # noqa: E402  gốc dự án, hồ dữ liệu, thư mục log, hàm tiện ích
+from common import ROOT, LAKE, LOGS, bronze_moi_nhat, get_logger, set_java_home  # noqa: E402  gốc dự án, hồ dữ liệu, thư mục log, hàm tiện ích
 
 
 def _dam_bao_pyspark():  # bảo đảm import được pyspark (trong container jupyter, pyspark nằm ở $SPARK_HOME/python)
@@ -117,6 +117,7 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
         self.bien_do = {}  # biên độ khoảng 80% của dự báo (Bước 4.4) để đối soát với bộ số cũ
         self.csv_cho = {}  # hàng chờ bảng CSV: tên file -> (bảng pandas, script tạo ra, ghi chú); Bước 5 mới ghi
         self.gold_cho = []  # hàng chờ bảng Gold: (DataFrame, tên bảng, cột phân vùng); Bước 5 mới ghi
+        self.gold_xoa = []  # bảng Gold lần này không có dòng nào: Bước 5 xoá bản của lần chạy trước
         self.thoi_gian = []  # thời gian và số bảng của từng bước (thoi_gian_5_buoc.csv)
         self.log.info("Spark %s, master=%s | ho du lieu=%s", self.spark.version, self.spark.sparkContext.master, self.goc)  # in
 
@@ -148,6 +149,15 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
         if not ngay:  # chưa nạp
             raise FileNotFoundError(f"Chua co Bronze {thu_muc} - chay 1b/1c truoc")  # báo lỗi
         return f"{thu_muc}/{ngay[-1]}/{bang}"  # lần nạp mới nhất
+
+    def dung_neu_hdfs_cu(self):  # chạy trên cụm: file trạm, file CSKCB trên HDFS phải giống bản trên máy, nếu không số tính ra là của bản cũ
+        if not self.hdfs:  # chạy trên máy: Spark đọc thẳng Bronze trên máy, không có bản thứ hai để lệch
+            return  # không cần kiểm
+        da_co = self.ton_tai(f"{self.goc}/bronze/source_system=co_so_y_te")  # đã đưa Bronze lên HDFS lần nào chưa
+        for ten in ("tyt_raw.csv", "cskcb_raw.csv"):  # hai bảng lấy từ hai file Excel người dùng sửa được
+            tren_may = (bronze_moi_nhat("co_so_y_te") / ten).read_text(encoding="utf-8").splitlines()  # nội dung trên máy
+            if not da_co or tren_may != [r.value for r in self.spark.read.text(self.bronze("co_so_y_te", ten)).collect()]:  # HDFS thiếu hoặc khác
+                raise SystemExit(f"CAN CHAY task Docker 2 (dua Bronze len HDFS) TRUOC: {ten} tren HDFS chua co hoac khac ban tren may")  # dừng
 
     # ------------------------- ghi / đọc Parquet an toàn -------------------------
     def ghi(self, df, bang: str, part=None, che_do=None):  # ghi DataFrame ra Parquet trong hồ dữ liệu (ghi đè)
@@ -205,6 +215,12 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
     def gold(self, df, bang: str, part=None):  # gửi một bảng Gold vào hàng chờ, Bước 5 ghi (cùng thứ tự tham số với ghi)
         self.gold_cho.append((df, bang, part))  # DataFrame Spark, tên bảng, cột phân vùng (nếu có)
 
+    def gold_nho(self, pdf, bang: str):  # bảng pandas nhỏ -> hàng chờ Gold, ghi thành 1 file
+        if len(pdf):  # có dữ liệu
+            self.gold(self.tao_df(pdf).coalesce(1), bang)  # đưa lên Spark rồi gửi vào hàng chờ
+        else:  # 0 dòng (ví dụ không cần thêm điểm nào): Spark không tạo được bảng
+            self.gold_xoa.append(bang)  # Bước 5 xoá bản của lần chạy trước để không đọc nhầm số cũ (Bước 1–4 không sửa hồ dữ liệu)
+
     def doc_cho(self, ten: str):  # đọc một bảng đang chờ ghi Y NHƯ đọc từ file CSV (để đối soát trước khi ghi)
         return pd.read_csv(io.StringIO(self.csv_cho[ten][0].to_csv(index=False)))  # ghi ra chuỗi CSV rồi đọc lại -> cùng kiểu dữ liệu
 
@@ -231,6 +247,10 @@ class NguCanh:  # "ngữ cảnh" của một lần chạy pipeline: SparkSession
                                   ket_qua="ĐẠT" if dat else "LỆCH", ghi_chu=ghi_chu))  # kết quả và ghi chú
         if not dat:  # nếu lệch
             self.log.warning("LECH: %s | spark=%s doi_chieu=%s", phep, gia_tri, doi_chieu)  # cảnh báo ngay
+
+    def bo_qua(self, phep: str, ly_do: str):  # ghi một phép đối soát được bỏ qua có chủ ý (không tính là lệch)
+        self.doi_soat.append(dict(phep_doi_soat=phep, spark="", pandas_hoac_nguon="", ket_qua="BỎ QUA", ghi_chu=ly_do))  # thêm dòng
+        self.log.info("BO QUA: %s | da doi: %s", phep, ly_do)  # in lý do
 
     def qa_them(self, nhom: str, kiem_tra: str, ket_qua, dat: bool, ghi_chu: str = ""):  # ghi một kiểm tra chất lượng dữ liệu
         self.qa.append(dict(nhom=nhom, kiem_tra=kiem_tra, ket_qua=ket_qua, dat="ĐẠT" if dat else "CẦN XEM", ghi_chu=ghi_chu))  # thêm dòng

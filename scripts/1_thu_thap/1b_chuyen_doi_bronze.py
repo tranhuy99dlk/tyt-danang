@@ -29,12 +29,11 @@ from rasterio.windows import from_bounds  # cắt một cửa sổ raster theo h
 import sys  # danh sách thư mục Python tìm module
 from pathlib import Path  # làm việc với đường dẫn
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "chung"))  # thêm scripts/chung/ để import được common.py, hinh_hoc.py
-from common import (bang, RAW, REF, BRONZE, BBOX, BBOX1K, YEARS, PROJ_YEARS, AGE60_BANDS,  # đường dẫn và tham số dùng chung
-                    get_logger, register, save_csv, sha256, today_utc, norm_name)  # (tiếp) hàm tiện ích
+from common import (bang, RAW, REF, BRONZE, BBOX, BBOX1K, YEARS, PROJ_YEARS, AGE60_BANDS, NGAY,  # đường dẫn, tham số dùng chung, ngày nạp
+                    get_logger, register, save_csv, sha256, norm_name)  # (tiếp) hàm tiện ích
 
 S = "1b_chuyen_doi_bronze"  # tên bước, dùng cho log và sổ run_manifest
 log = get_logger(S)  # bộ ghi log của bước này
-NGAY = today_utc()  # ngày nạp (ingestion_date) = hôm nay theo giờ UTC
 danh_muc = []  # danh mục các bảng Bronze đã ghi trong lần chạy này
 
 

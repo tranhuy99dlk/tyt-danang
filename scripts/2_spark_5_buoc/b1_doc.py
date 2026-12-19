@@ -18,6 +18,8 @@ import json  # phân tích nội dung GeoJSON
 
 import pandas as pd  # bảng dữ liệu trên driver (danh mục bảng đã đọc)
 
+from common import RUN_MANIFEST  # sổ ghi số dòng của mọi file lúc ghi xong
+
 S = "b1_doc"  # tên bước ghi trong sổ run_manifest
 CORRUPT = "_corrupt_record"  # tên cột chứa nguyên văn dòng không đọc được theo schema (Bước 2 dùng lại)
 
@@ -60,6 +62,14 @@ def ngay_nap(p: str) -> str:  # lấy ngày nạp từ đường dẫn .../inges
     return p.split("ingestion_date=")[1].split("/")[0]  # phần giữa "ingestion_date=" và dấu "/" kế tiếp
 
 
+def dung_neu_ghi_do(nc, ten, p, n):  # bảng đọc được n dòng phải khớp số dòng lúc ghi xong (sổ run_manifest); khác là lần nạp bị ngắt giữa chừng
+    so = pd.read_csv(RUN_MANIFEST).set_index("file").rows if RUN_MANIFEST.exists() else {}  # sổ: file -> số dòng
+    da_ghi = so.get("data/lake/bronze/" + p.split("/bronze/")[1], 0)  # số dòng trong sổ; 0 = chưa từng ghi xong
+    if n != da_ghi:  # thiếu dòng hoặc chưa có trong sổ
+        raise SystemExit("CAN CHAY LAI TOAN BO (Cmd+Shift+B)" + (" roi task Docker 2" if nc.hdfs else "")  # dừng, nhắc việc cần làm
+                         + f": bang {ten} ngay {ngay_nap(p)} co {n} dong, so ghi {da_ghi:.0f} dong, lan nap truoc bi ngat giua chung")  # (tiếp)
+
+
 def chay(nc):  # chạy Bước 1; nc là đối tượng NguCanh (spark_chung.py)
     F, T, spark, log = nc.F, nc.T, nc.spark, nc.log  # lấy các công cụ từ ngữ cảnh cho gọn
     SCHEMA = khai_bao_schema(T)  # schema của 8 bảng CSV chính
@@ -76,6 +86,7 @@ def chay(nc):  # chạy Bước 1; nc là đối tượng NguCanh (spark_chung.p
               .csv(p)  # đọc file CSV
               .cache())  # giữ trong bộ nhớ: Bước 2 dùng lại nhiều lần mà không đọc lại file
         n = df.count()  # hành động (action) đầu tiên: Spark đọc thật, nạp bộ nhớ đệm và đếm dòng
+        dung_neu_ghi_do(nc, ten, p, n)  # file bị cụt thì dừng, không tính tiếp
         tho[ten] = df  # lưu bảng thô
         danh_muc.append(dict(nguon=nguon, bang=ten, dinh_dang="CSV", ngay_nap=ngay_nap(p), so_cot_schema=so_cot,  # dòng danh mục
                              kieu_doc="schema khai báo, PERMISSIVE + _corrupt_record", so_dong_doc=n))  # (tiếp)

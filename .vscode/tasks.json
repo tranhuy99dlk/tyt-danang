@@ -46,6 +46,12 @@
       "problemMatcher": []
     },
     {
+      "label": "3a – Khảo sát thực địa (gợi ý vị trí, đọc toạ độ đã nhập)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python scripts/3_bao_cao/diem_khao_sat.py",
+      "problemMatcher": []
+    },
+    {
       "label": "3 – Báo cáo (hình, từ điển, chốt số)",
       "type": "shell",
       "command": "${workspaceFolder}/.venv/bin/python scripts/3_bao_cao/bao_cao.py",

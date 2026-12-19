@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 0 – KIỂM TRA MÁY trước khi chạy dự án: công cụ, Python (.venv), Java + PySpark, Docker, file bắt buộc, ổ đĩa, cổng mạng.
+# 0 – KIỂM TRA MÁY trước khi chạy dự án: công cụ, Python (.venv), Java + PySpark, Docker, file bắt buộc, ổ đĩa, cổng mạng, tham số.
 # Chạy:  bash scripts/0_kiem_tra_may.sh     (không sửa gì trên máy; mã thoát 0 = đủ điều kiện)
 # =============================================================================
 cd "$(dirname "$0")/.." || exit 1                       # chuyển về thư mục gốc dự án (cha của scripts/)
@@ -66,6 +66,13 @@ for p in 9871 9864 8088 8042 8888 4041; do              # các cổng cụm HDFS
   if (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null; then exec 3>&- 3<&-; warn "cong $p dang duoc dung (cum mis5007 dang chay hoac chuong trinh khac)"   # thử mở kết nối: được = cổng đang bận
   else ok "cong $p trong"; fi                           # cổng rảnh
 done                                                    # hết vòng lặp
+
+echo "8. Tham so nghien cuu (tham_so.toml)"             # tiêu đề nhóm 8
+if loi=$(.venv/bin/python -c "import sys; sys.path.insert(0, 'scripts/chung'); import common" 2>&1); then   # đọc thử file tham số, giống mọi script của dự án
+  ok "tham_so.toml doc duoc"                            # giá trị hợp lệ
+else                                                    # nhập sai, hoặc chưa có .venv
+  miss "$loi"                                           # in đúng thông báo lỗi mà người dùng cần sửa
+fi                                                      # hết nhánh
 echo                                                    # dòng trống
 [ $bad = 0 ] && echo "KET QUA: du dieu kien." || echo "KET QUA: con muc [THIEU] o tren - xu ly truoc khi chay."   # kết luận
 exit $bad                                               # mã thoát: 0 = đạt, 1 = thiếu
