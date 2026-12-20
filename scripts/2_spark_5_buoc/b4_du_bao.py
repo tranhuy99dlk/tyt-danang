@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 4 · TỔNG HỢP – phần 4.4 DỰ BÁO 2030 (Bước 08 của luồng dữ liệu), gọi từ b4_tong_hop.py.
 
 Dự báo xử lý riêng, ghi ra bảng riêng, KHÔNG trộn vào KPI các năm phân tích:

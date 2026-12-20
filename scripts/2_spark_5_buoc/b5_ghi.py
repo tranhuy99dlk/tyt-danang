@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 5 · GHI (Write / Export) – khung 5 bước của pipeline Spark.
 
 5.1 Ghi tầng Gold: mọi bảng kết quả phân tích Bước 4 đã gửi vào hàng chờ, dạng Parquet nén Snappy; bảng lớn chia thư mục

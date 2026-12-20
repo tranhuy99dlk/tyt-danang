@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TÓM TẮT KẾT QUẢ – một màn hình để KIỂM TRA TRƯỚC KHI DEMO / TRƯỚC KHI DÙNG SỐ (chạy sau bao_cao.py).
 
 Chỉ ĐỌC các bảng đã có trong outputs/tables/ và log Spark mới nhất: không tính số mới, không ghi bảng CSV nào

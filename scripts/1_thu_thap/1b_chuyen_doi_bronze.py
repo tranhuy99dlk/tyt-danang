@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """1b – THU THẬP: CHUYỂN ĐỔI DỮ LIỆU NHIỀU NGUỒN VÀO TẦNG BRONZE (giai đoạn 2 của vòng đời).
 
 Mỗi loại nguồn có một bộ chuyển đổi: raster GeoTIFF -> bảng pixel CSV, Excel -> CSV nguyên văn (giữ số dòng Excel),

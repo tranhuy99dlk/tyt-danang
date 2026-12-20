@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 4 · TỔNG HỢP (Aggregate) – khung 5 bước của pipeline Spark (nội dung nghiệp vụ: Bước 06 + 07 + 08 của luồng dữ liệu).
 
 4.1 KPI theo khoá phân tích (MÔ TẢ): groupBy theo năm, xã, nhóm địa bàn, quận và toàn 56 xã (phép biến đổi RỘNG – có

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PIPELINE SPARK (PySpark) – KHUNG 5 BƯỚC KỸ THUẬT, phụ trách Bước 02 → 08 của luồng dữ liệu:
 
   [1. ĐỌC] -> [2. KIỂM TRA & LÀM SẠCH] -> [3. BIẾN ĐỔI] -> [4. TỔNG HỢP] -> [5. GHI]
