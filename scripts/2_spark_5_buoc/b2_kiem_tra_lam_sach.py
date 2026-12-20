@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 2 · KIỂM TRA & LÀM SẠCH (Validate & Clean) – khung 5 bước của pipeline Spark.
 
 1. KIỂM TRA từng dòng của các bảng thô (Bước 1 đã đọc) theo danh sách quy tắc:

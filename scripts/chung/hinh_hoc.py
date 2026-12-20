@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Hàm hình học viết bằng numpy thuần (không cần pyproj, shapely).
 
 Vì sao cần file này: pipeline Spark có thể chạy trong container Docker của học phần, nơi KHÔNG cài

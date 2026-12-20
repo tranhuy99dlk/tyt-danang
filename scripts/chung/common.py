@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tham số và hàm dùng chung cho toàn bộ pipeline (MIS5007 – trạm y tế Đà Nẵng cũ).
 
 Mọi script đều `from common import ...` để dùng chung một bộ tham số. Các tham số nghiên cứu (3 km, 15 phút, số điểm đề xuất, mục tiêu...)

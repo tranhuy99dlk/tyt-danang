@@ -187,12 +187,13 @@ Cách đọc:
 |---|---|---|---|
 | 5 phút | Lãnh đạo Sở; giới thiệu sản phẩm | Mục 0 (2 phút) → Bước 6 (KPI, h1, h9) → câu kết của Bước 8 | Không. Mở màn hình tóm tắt đã chạy ở bước "1 phút trước" |
 | 10 phút | Hội đồng, đối tác | Bước 1 → Bước 3 (trong lúc chờ chạy, nói nội dung Bước 2) → Bước 6 → Bước 7 → Bước 8 | Có, khoảng một phút |
-| 18 phút | Bảo vệ học phần MIS5007 | Bước 1 → Bước 8 | Có. Thêm 3 phút cụm HDFS / YARN nếu đã chuẩn bị |
+| 18 phút | Bảo vệ học phần MIS5007 | Bước 1 → Bước 8 | Có. Thêm 2 phút đổi tham số (cuối mục 3, nên dùng `tong_so_tram = 60`), 3 phút cụm HDFS / YARN nếu đã chuẩn bị |
 
 Thời gian chạy trực tiếp lấy từ lần chạy 14/12/2026:
 - Cả bốn phần mất khoảng 50 giây. Đó là khoảng cách giữa giờ trong tên hai file `logs/1b_chuyen_doi_bronze_20261214T115941Z.log` và
   `logs/tom_tat_ket_qua_20261214T120031Z.log`.
 - Riêng Spark mất 42 giây (`logs/spark_5_buoc_20261214T115946Z.log`, dòng `Thoi gian chay`); lần chạy 19/12/2026 mất 51 giây (`logs/spark_5_buoc_20261219T062544Z.log`).
+- Lần chạy kiểm chứng 20/12/2026 (bản sao của dự án): cả pipeline 56 giây, riêng Spark 45 giây (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 13).
 
 ---
 
@@ -279,22 +280,38 @@ Nguồn số: `6_du_bao/forecast_model_choice.csv`, `6_du_bao/forecast_total_203
 | **Người xem thấy** | Kết luận `SẴN SÀNG DEMO`; cột `ket_qua` toàn `ĐẠT`; bảng số liệu chốt có cột `file`, `sha256_file` |
 | **Vì sao** | Kết thúc bằng mức độ tin cậy, giới hạn và cách đưa vào sử dụng |
 
-### (+2 phút, tuỳ chọn) Đổi ngưỡng ngay trước khán giả
+### (+2 phút, tuỳ chọn) Đổi tham số ngay trước khán giả
 
-| | |
-|---|---|
-| **Thao tác** | Mở `tham_so.toml`, sửa `nguong_chinh_km = 3` thành `5`, lưu, bấm **Cmd + Shift + B**. Chạy xong, chỉ vào dòng `Cấu hình : ĐÃ ĐỔI` và các dòng "trong 5 km" của màn hình tóm tắt, rồi mở lại hình h9 |
-| **Nói** | "Ngưỡng là giả định của nghiên cứu nên không viết cứng trong code. Với 5 km, 99,78% dân đã ở trong ngưỡng, và các điểm đề xuất chuyển sang nơi khác vì bán kính phủ rộng hơn. 34 phép so với bộ số cũ được bỏ qua có ghi lý do; 14 phép kiểm tra nội bộ vẫn phải đạt." |
-| **Vì sao** | Cho thấy sản phẩm dùng lại được khi Sở có tiêu chí khác, không phải sửa code |
+Được: đổi một con số trong `tham_so.toml`, chạy lại (khoảng 1 phút) thì bảng, hình và màn hình tóm tắt đổi theo. Chọn **một** trong hai cách:
 
-**Xong phần này phải sửa lại thành `3` và chạy lại**, vì mọi con số khác trong kịch bản là của ngưỡng 3 km.
+| | Cách 1 (nên dùng): Sở muốn 60 trạm | Cách 2: đổi ngưỡng 3 km thành 5 km |
+|---|---|---|
+| **Thao tác** | Mở `tham_so.toml`, sửa `tong_so_tram = 0` thành `60`, lưu, bấm **Cmd + Shift + B**. Chạy xong, chỉ vào dòng `Đang chọn: tổng số 60 trạm` của màn hình tóm tắt, rồi mở lại hình h7, h9 | Sửa `nguong_chinh_km = 3` thành `5`, lưu, bấm **Cmd + Shift + B**. Chạy xong, chỉ vào dòng `Cấu hình : ĐÃ ĐỔI` và các dòng "trong 5 km", rồi mở lại hình h1, h3, h9 |
+| **Máy trả lời** | Thêm 4 điểm (56 → 60 trạm), dân trong 3 km 98,69% → 99,45%; vị trí 4 điểm ở `5_khuyen_nghi/greedy_sites.csv` (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 3) | Với 5 km, 99,78% dân đã ở trong ngưỡng; điểm đề xuất chuyển sang nơi khác (`logs/kiem_chung_tham_so_khao_sat_20261219.log`) |
+| **Nói** | "Sở cho chỉ tiêu số trạm, máy trả lời thêm mấy điểm và đặt ở đâu, không phải sửa code. 48 phép đối soát vẫn được so và vẫn đạt." | "Ngưỡng là giả định của nghiên cứu nên không viết cứng trong code. 34 phép so với bộ số cũ được bỏ qua có ghi lý do; 14 phép kiểm tra nội bộ vẫn phải đạt." |
+| **Vì sao chọn** | Chỉ h7, h9 đổi; kết luận vẫn `SẴN SÀNG DEMO`; trả lời đúng câu Sở hay hỏi | Nhiều thứ đổi hơn nên dễ thấy hơn (lần thử 3,5 km: 5 hình, 33/58 bảng, đổi cả tên file h3), nhưng mọi số khác trong kịch bản không còn đúng |
+
+**Đổi gì thì cái gì đổi** (đo ngày 20/12/2026: so từng file của các bản chạy thử với cấu hình mặc định, `logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 13):
+
+| Đổi trong `tham_so.toml` | Hình đổi | Không đổi |
+|---|---|---|
+| `nguong_chinh_km` | h1, h2, h3 (tên file đổi theo km), h7, h9; ngưỡng 1 km có thêm h6 | h4, h5, h8 |
+| `so_diem_de_xuat`, `muc_tieu_phu_pct`, `tong_so_tram` | h7, h9 | 6 hình còn lại |
+| 5 tham số `gop_tram_…` | không hình nào. Ba điều kiện gộp (A22) chỉ đổi `5_khuyen_nghi/phuong_an_gop_tram.csv`, `so_sanh_gop_tram_nq1251.csv`; `gop_tram_so_cskcb`, `gop_tram_ban_kinh_km` (A15) đổi thêm danh sách ứng viên `ung_vien_gop_tram.csv`, bảng CSKCB và bảng so với NQ 1251. Màn hình tóm tắt đổi các dòng gộp trạm | mọi hình |
+
+**Báo cáo Word không đổi.** Pipeline chỉ ghi `outputs/` (bảng CSV, hình PNG, KML), `data/lake/` và file khảo sát; nó không mở, không sửa file nào trong `docs/`.
+Báo cáo Word `docs/BaoCao_MIS5007_TramYTe_DaNang.docx` và các file `.md` do nhóm viết cho cấu hình mặc định 3 km. Vì vậy khi demo
+**không** mở báo cáo Word để "xem số đổi", và không nói "báo cáo tự cập nhật"; chỉ cho xem màn hình tóm tắt, bảng CSV và hình.
+Muốn đưa cấu hình mới vào báo cáo thì nhóm tự sửa báo cáo và ghi lý do chọn mức đó (A1, A21, A22).
+
+**Xong phần này phải trả lại giá trị cũ (`tong_so_tram = 0` hoặc `nguong_chinh_km = 3`) và chạy lại**, vì mọi con số khác trong kịch bản là của cấu hình mặc định.
 
 ### (+3 phút, tuỳ chọn) Cụm HDFS / YARN – chỉ khi đã chuẩn bị trước
 
 | | |
 |---|---|
 | **Thao tác** | Trình duyệt: http://localhost:9871 → Utilities → Browse the file system → `/mis5007` (bronze, silver, gold). http://localhost:8088 → ứng dụng `mis5007_tram_y_te` `FINISHED` / `SUCCEEDED`. Hoặc mở ảnh chụp |
-| **Nói** | "Cùng một code 5 bước chạy được trên HDFS và trên executor YARN của cụm Docker. Chỉ cần đổi hai biến môi trường. Lần chạy YARN gần nhất: 171 giây, 47/47 đối soát ĐẠT (`logs/spark_5_buoc_20261127T005707Z.log`). Cụm chỉ có một máy nên không dùng để đo tăng tốc." |
+| **Nói** | "Cùng một code 5 bước chạy được trên HDFS và trên executor YARN của cụm Docker. Chỉ cần đổi hai biến môi trường. Lần chạy gần nhất (20/12/2026, code cuối): HDFS 81 giây, YARN 195 giây, 47/47 đối soát ĐẠT (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 8); trên máy không Docker cùng việc mất khoảng 1 phút. Cụm chỉ có một máy nên không dùng để đo tăng tốc." |
 | **Vì sao** | Đáp ứng yêu cầu học phần về HDFS / YARN |
 
 **Không chạy YARN trực tiếp trên sân khấu:** mất 3–5 phút và cần nhiều RAM. Không bật Docker nếu không demo cụm, vì phần demo chính không cần Docker.
@@ -419,8 +436,8 @@ tên 3 nhóm địa bàn `NHOM_*`); các file khác chỉ dùng lại.
 **Khi hội đồng hỏi "code có dễ bảo trì không":**
 
 > "Mỗi file có mục lục ở cuối; hàm dài nhất 54 dòng, trước khi tối ưu là 260 dòng. Hàm lồng trong hàm giảm từ 27 xuống 3. Công cụ kiểm tra
-> ruff không còn báo lỗi nào. Tối ưu không làm đổi kết quả: 45 trong 51 bảng CSV và cả 8 hình giống từng byte với lần chạy 27/11/2026;
-> 6 bảng còn lại chỉ khác ngày nạp, giờ ghi và thời gian chạy. Số job Spark vẫn là 439."
+> ruff không còn báo lỗi nào. Mỗi đợt sửa code đều chạy lại và so từng file: lần soát gần nhất (20/12/2026) có 61/68 file kết quả giống từng byte,
+> gồm 8 hình và mọi bảng phân tích; 7 file còn lại chỉ khác ngày nạp, giờ ghi và thời gian chạy."
 
 Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`, đo bằng module `ast` của Python trên mã nguồn trước (commit `36db677`) và sau. Số 54 dòng đo lại ngày
 19/12/2026 (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log`); cũng từ ngày đó Spark chạy 443 job, vì Bước 2 kiểm thêm trạm thêm và trạm bỏ.
@@ -466,8 +483,10 @@ Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`, đo bằng module `ast` c�
 | Vì sao Dijkstra không chạy trong Spark? | Spark không có sẵn thuật toán đường đi ngắn nhất; đồ thị 236.981 nút đủ nhỏ cho scipy trên driver; kết quả nối lại vào Spark | `b3_bien_doi.py` (`DoThi`), `1_du_lieu_nguon/spark_bang_da_doc.csv` |
 | Vì sao không dùng `percentile_approx`? | Nó tính theo **ô**, không theo **người**; câu hỏi là "50% dân sống trong bao xa" nên phải có trọng số dân | `b4_tong_hop.py` (`phan_vi`) |
 | Vì sao UTM 49N? | 56 xã nằm từ 107,82°Đ tới 108,34°Đ, phần lớn thuộc múi 49 | `7_kiem_chung/pham_vi_da_nang_cu.csv` |
-| Tối ưu được gì? | Đợt 27/11/2026: `excluded_records` chỉ lưu khoá tham chiếu (dữ liệu giảm 72%), số lần quét cửa sổ giảm từ 25 xuống 15; tổng thời gian không đổi đáng kể. Đợt 14/12/2026: code đơn giản cho người mới (mục 6) và màn hình tóm tắt tự kiểm tra; kết quả giống từng byte, số job Spark không đổi | Báo cáo mục 5.3, 5.4; `7_kiem_chung/thoi_gian_5_buoc.csv`; `logs/kiem_chung_toi_uu_code_20261214.log` |
+| Tối ưu được gì? | Đợt 27/11/2026: `excluded_records` chỉ lưu khoá tham chiếu (dữ liệu giảm 72%), số lần quét cửa sổ giảm từ 25 xuống 15; tổng thời gian không đổi đáng kể. Đợt 14/12/2026: code đơn giản cho người mới (mục 6) và màn hình tóm tắt tự kiểm tra; kết quả giống từng byte, số job Spark không đổi. Đợt 20/12/2026: bỏ dòng thừa, đọc/ghi file tự đóng; kết quả giống từng byte | Báo cáo mục 5.3, 5.4, 5.6; `logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 13; `7_kiem_chung/thoi_gian_5_buoc.csv`; `logs/kiem_chung_toi_uu_code_20261214.log` |
 | Làm sao biết kết quả đúng trước khi trình bày? | Sau mỗi lần chạy, `tom_tat_ket_qua.py` đọc lại cấu hình, danh sách trạm, đối soát, kiểm tra chất lượng, sổ SHA-256, dòng NQ 1251 và phần khảo sát đã nhập, rồi kết luận `SẴN SÀNG DEMO` hoặc `CHƯA SẴN SÀNG` kèm việc cần xem | Mục 1 của tài liệu này, `scripts/3_bao_cao/tom_tat_ket_qua.py` |
+| Chạy qua Docker khác gì không Docker? | Cùng code, cùng kết quả. Không Docker: Spark chạy trên máy, hồ dữ liệu ở `data/lake/`, khoảng 1 phút, dùng cho demo chính. Có Docker: Bronze / Silver / Gold nằm trên HDFS, việc tính có thể giao cho executor trên YARN; chậm hơn (HDFS 81 giây, YARN 195 giây) vì cụm chỉ có một máy. KPI, khuyến nghị, gộp trạm trùng nhau; dự báo 2030 (ETS) lệch tối đa 289 người do sai số số thực | `logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 8; `docs/HUONG_DAN_CHAY.md` Phần A, Phần B |
+| Đổi tham số thì báo cáo Word có đổi không? | Không. Pipeline chỉ ghi bảng, hình, KML, hồ dữ liệu và file khảo sát; báo cáo Word và các file `.md` viết cho cấu hình 3 km. Số mới đọc ở màn hình tóm tắt và bảng CSV | Mục 3, phần "Đổi tham số ngay trước khán giả" |
 | Chạy trên YARN có nhanh hơn không? | Không: cụm chỉ có một máy, NodeManager chạy qua giả lập. Mục đích là chứng minh cùng code chạy phân tán được | `docs/KIEN_TRUC.md` mục 8 |
 | Executor bị giết giữa chừng thì sao? | Lần chạy YARN đầu tiên, 2 executor bị giết vì máy ảo Docker hết RAM; Spark tự chạy lại, kết quả vẫn ĐẠT. Sau đó giảm bộ nhớ executor xuống 1 GB | `docs/KIEN_TRUC.md` mục 8 |
 | Dự báo tin được không? | Backtest chỉ đo khả năng tái tạo chuỗi WorldPop, không đo sai số với dân số thật; luôn kèm khoảng 80% | `6_du_bao/forecast_backtest.csv`, `6_du_bao/forecast_model_choice.csv` |
@@ -501,7 +520,8 @@ Nguồn: `logs/kiem_chung_toi_uu_code_20261214.log`, đo bằng module `ast` c�
 | "Năm 2030 có 1.214.516 người" | "Dự báo 2030 là 1.214.516 người, khoảng 80%: 1.205.428–1.223.605" |
 | "Spark nhanh hơn 10–15 lần, tiết kiệm 70% I/O" | "Parquet quét ít hơn 38,79 lần so với CSV phẳng trên cùng truy vấn" |
 | "Tối ưu làm pipeline nhanh hơn x%" | "Tối ưu giảm 72% dung lượng vùng excluded; tổng thời gian không đổi đáng kể" |
-| "Viết lại code nên chạy nhanh hơn" | "Viết lại code để người mới đọc được; kết quả giống từng byte, số job Spark không đổi (439)" |
+| "Viết lại code nên chạy nhanh hơn" | "Viết lại code để người mới đọc được; với cấu hình mặc định kết quả giống từng byte, thời gian chạy không đổi đáng kể" |
+| "Đổi tham số là báo cáo tự cập nhật" | "Đổi tham số thì bảng, hình và màn hình tóm tắt tính lại; báo cáo Word viết cho cấu hình 3 km, không tự đổi" |
 | "Màn hình tóm tắt chứng minh số liệu đúng" | "Màn hình tóm tắt cho thấy lần chạy khớp các phép đối soát và bộ số đã chốt; WorldPop vẫn là ước tính mô hình" |
 | "Đề nghị đóng 3 trạm" | "3 trạm vào danh sách rà soát; quyết định cần xét chức năng dự phòng theo địa bàn" |
 | "Theo quy định, trạm phải cách dân dưới 3 km" | "Ngưỡng 3 km là giả định của nhóm" |

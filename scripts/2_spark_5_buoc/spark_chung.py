@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Khung dùng chung cho pipeline Spark 5 bước: tạo SparkSession, đọc Bronze, ghi/đọc Parquet an toàn, ghi kế hoạch
 thực thi, ghi phép đối soát, đo thời gian từng bước và gom kết quả để Bước 5 ghi một lần.
 Mọi bước (b1_doc … b5_ghi) nhận một đối tượng `NguCanh` (ngữ cảnh) tạo ở đây.

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """1c – THU THẬP: BẢNG TRA CỨU KHÔNG GIAN (phần hình học Spark không làm được: điểm trong đa giác, độ cao, đồ thị đường).
 
 Vì sao không làm trong Spark: Spark không có sẵn phép "điểm nằm trong đa giác", không đọc được ảnh độ cao
@@ -83,7 +82,7 @@ def quan_he_thanh_da_giac(rel):  # ghép các "way" của một quan hệ OSM th
 
 
 def doc_osm():  # đọc ranh giới OSM mốc 31/12/2024: trả về các xã (cấp 8) đã gán quận
-    data = json.load(open(RAW / "osm" / "admin_2024-12-31.json", encoding="utf-8"))  # file truy vấn Overpass
+    data = json.loads((RAW / "osm" / "admin_2024-12-31.json").read_text(encoding="utf-8"))  # file truy vấn Overpass (đọc xong tự đóng file)
     rows = []  # danh sách đơn vị
     for r in (e for e in data["elements"] if e["type"] == "relation"):  # duyệt các quan hệ hành chính
         g = quan_he_thanh_da_giac(r)  # dựng đa giác
@@ -107,7 +106,7 @@ def doc_osm():  # đọc ranh giới OSM mốc 31/12/2024: trả về các xã (
 
 def doc_gadm():  # đọc ranh giới GADM 4.1 của Đà Nẵng từ Bronze
     p = bronze_moi_nhat("ranh_gioi") / "gadm41_da_nang_cap3.geojson"  # file Bronze mới nhất
-    feats = json.load(open(p, encoding="utf-8"))["features"]  # danh sách đơn vị
+    feats = json.loads(p.read_text(encoding="utf-8"))["features"]  # danh sách đơn vị (đọc xong tự đóng file)
     return pd.DataFrame([dict(gid=f["properties"].get("GID_3"), ten=f["properties"].get("NAME_3"),  # mã và tên đơn vị
                               quan_huyen=f["properties"].get("NAME_2"), geom=make_valid(shape(f["geometry"])))  # quận và hình học
                          for f in feats])  # (tiếp) duyệt mọi đơn vị
@@ -163,15 +162,15 @@ def ranh_gioi(ref):  # chọn ranh giới cho 56 xã và ghi bảng QA
     log.info("Thieu ranh gioi: %d xa; IoU OSM-GADM trung vi %.3f", (qa.nguon_dung == "THIEU").sum(), qa.iou_osm_gadm.median())  # thống kê
     save_csv(qa, bang("qa_boundaries.csv"), S, note=f"nguon chinh {chinh} (A12)")  # ghi bảng QA
     p = DICH / "ranh_gioi_56_xa.geojson"  # file ranh giới đầu ra
-    json.dump({"type": "FeatureCollection", "features": feats, "meta": {"nguon_chinh": chinh}},  # nội dung GeoJSON
-              open(p, "w", encoding="utf-8"), ensure_ascii=False)  # ghi file
+    noi_dung = {"type": "FeatureCollection", "features": feats, "meta": {"nguon_chinh": chinh}}  # nội dung GeoJSON
+    p.write_text(json.dumps(noi_dung, ensure_ascii=False), encoding="utf-8")  # ghi file (ghi xong tự đóng file, rồi mới tính SHA-256)
     register(p, S, rows=len(feats), note=f"ranh gioi 56 xa, nguon chinh {chinh}")  # đăng ký
     return feats  # trả danh sách đặc trưng cho phần 2
 
 
 # ======================= 2. ĐỒ THỊ ĐƯỜNG =======================
 def do_thi_duong():  # dựng đồ thị đường xe máy từ OSM (A6)
-    d = json.load(open(RAW / "osm" / "roads_current.json", encoding="utf-8"))  # file truy vấn Overpass các tuyến đường
+    d = json.loads((RAW / "osm" / "roads_current.json").read_text(encoding="utf-8"))  # file truy vấn Overpass các tuyến đường
     ways = [e for e in d["elements"] if e["type"] == "way" and "geometry" in e]  # chỉ lấy đoạn đường có toạ độ
     nut, xs, ys = {}, [], []  # mã nút OSM -> chỉ số; toạ độ x, y của nút
     ei, ej, el, et = [], [], [], []  # cạnh: nút đầu, nút cuối, độ dài (m), thời gian (phút)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 3 · BIẾN ĐỔI (Transform) – khung 5 bước của pipeline Spark (nội dung nghiệp vụ: Bước 03 + 04 + 05 của luồng dữ liệu).
 
 3.1 Chuẩn hoá: giữ ô 100 m có dân (> 0 ở ít nhất một năm) trong 56 xã; ghép dân số với ô; tính dân 60+ từng ô theo

@@ -312,6 +312,7 @@ Lý do:
 **Đối soát:** 48/48 phép `ĐẠT` trên máy (`7_kiem_chung/doi_soat_spark.csv`). Chạy với executor trên YARN của cụm Docker: 47/47 `ĐẠT` (phép so với pyproj tự bỏ
 vì container không có pyproj), 184 giây, ứng dụng `FINISHED` / `SUCCEEDED` (`logs/02_08_spark_20261126T165529Z.log`, `logs/hdfs_yarn_cli_sau_20261126T165855Z.log`).
 Chạy lại sau khi đổi tên thư mục (27/11/2026): YARN 171 giây, 47/47 `ĐẠT` (`logs/spark_5_buoc_20261127T005707Z.log`).
+Chạy lại với code cuối (20/12/2026, ngưỡng 3 km): HDFS 81 giây, YARN 195 giây, 47/47 `ĐẠT`, ứng dụng `FINISHED` / `SUCCEEDED` (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 8).
 Tầng Silver trên HDFS giảm từ 79,9 MB (`logs/hdfs_yarn_cli_sau_20261126T160110Z.log`) xuống 42,0 MB.
  Ngoài hai bảng mới và hai bảng chỉ đổi thứ tự dòng hoặc thời gian đo, mọi bảng CSV kết quả
 **giống từng byte** với trước khi tái cấu trúc (so bằng SHA-256).
@@ -457,7 +458,7 @@ Mọi số của mục này ở `logs/kiem_chung_muc_tieu_gop_tram_20261220.log`
 |---|---|---|
 | Thư mục trống `data/raw/worldpop/age100m/` | 0 | Sót lại từ bản code đầu tiên; dân 60+ tính từ `age1km` (A3) |
 | `data/raw/gadm/gadm41_VNM_3.json` | 11,5 MB | Bản giải nén, giống từng byte bản trong `gadm41_VNM_3.json.zip`; code đọc thẳng file `.zip` |
-| `data/raw/osm/stations_2024-12-31.json`, `stations_current.json` và 2 câu truy vấn của chúng | 0,06 MB | Cơ sở y tế trên OSM của pipeline cũ; nay dùng toạ độ nhập tay (A13) và danh sách CSKCB (A17). Bốn file này do git theo dõi: `git status` sẽ báo 4 file bị xoá; khôi phục bằng `git checkout -- data/raw/osm/` |
+| `data/raw/osm/stations_2024-12-31.json`, `stations_current.json` và 2 câu truy vấn của chúng | 0,06 MB | Cơ sở y tế trên OSM của pipeline cũ; nay dùng toạ độ nhập tay (A13) và danh sách CSKCB (A17). Bốn file này do git theo dõi: việc xoá nằm trong commit `85c937e`; khôi phục bằng `git checkout 8d82b8d -- data/raw/osm/` |
 | Hai lần nạp Bronze 26/11/2026 và 27/11/2026 | 2 × 145,5 MiB | Giống từng byte lần nạp 14/12/2026; Spark chỉ đọc lần mới nhất |
 
 **Rút gọn code.** Kết quả với cấu hình mặc định không đổi: 56/64 file kết quả có từ trước giống từng byte, gồm 8 hình và mọi bảng phân tích. 8 file còn lại là sổ,
@@ -477,6 +478,12 @@ bảng kiểm chứng và từ điển: chỉ khác giờ ghi, thời gian chạ
 **Thời gian chạy gần như không đổi.** Khoảng thời gian của hai bản chồng lên nhau (code cũ 50–66 giây, code mới 57–59 giây; trung bình 57,7 và 58,0 giây),
 nên không nói code mới nhanh hơn hay chậm hơn. Code mới làm thêm việc (thuật toán tham lam chạy tới khi phủ hết, chấm điểm trạm, phương án gộp trạm) mà
 tổng thời gian vẫn trong mức dao động của máy. Job thêm là lần ghi bảng Gold mới `kich_ban_gop_tram`. Đợt này không nhằm tăng tốc.
+
+**Soát lại toàn bộ code lần 2 (20/12/2026, `logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 13).** Không còn hàm, hằng số, bảng kết quả hay tham số nào khai báo mà không dùng;
+không có TODO hay đoạn code bị tắt; không hàm nào vượt độ phức tạp McCabe 10 (ruff C901). Đã bỏ dòng khai báo mã hoá `utf-8` thừa ở đầu 16 file
+(Python 3 mặc định đọc UTF-8) và cho 4 chỗ đọc/ghi GeoJSON trong `1c_tra_cuu_khong_gian.py` tự đóng file. Chạy lại toàn bộ trên bản sao của dự án:
+48/48 đối soát `ĐẠT`, `SẴN SÀNG DEMO`, 61/68 file kết quả giống từng byte (8 hình và mọi bảng phân tích); 7 file còn lại chỉ khác ngày nạp, giờ ghi,
+thời gian đo. Logic Spark giữ nguyên: thời gian chạy dao động 50–66 giây giữa các lần chạy cùng code, nên bớt vài job cũng không đo được lợi ích.
 
 ### 5.7 Gộp trạm theo quy tắc, tính lại tỷ lệ và so với NQ 1251 (A22, 20/12/2026)
 

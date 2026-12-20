@@ -447,6 +447,7 @@ hoặc file CSKCB đã đổi, Spark dừng và nhắc `CAN CHAY task Docker 2 �
 - Riêng YARN: dòng đầu log có `master=yarn`. Lần chạy lại ngày 27/11/2026 sau khi đổi tên: HDFS 77 giây, YARN 171 giây, cả hai 47/47 ĐẠT, ứng dụng
   `FINISHED` / `SUCCEEDED` (`logs/spark_5_buoc_20261127T005538Z.log`, `logs/spark_5_buoc_20261127T005707Z.log`).
 - Thử lại ngày 19/12/2026 với ngưỡng 3,5 km: HDFS 81 giây, YARN 197 giây, `0 LECH`; KPI và điểm đề xuất trùng bản chạy trên máy (`logs/kiem_chung_cum_docker_20261219.log`).
+- Chạy lại ngày 20/12/2026 với code cuối (ngưỡng 3 km): HDFS 81 giây, YARN 195 giây, 47/47 `ĐẠT`, ứng dụng `FINISHED` / `SUCCEEDED`; KPI, khuyến nghị và phương án gộp trạm trùng bản chạy trên máy, dự báo 2030 (ETS) lệch tối đa 289 người (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 8).
 
 ### B5. Xem kết quả trên cụm
 

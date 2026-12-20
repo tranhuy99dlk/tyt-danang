@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 4 · TỔNG HỢP – phần 4.3 KHUYẾN NGHỊ (Bước 07b, 07c, 07d của luồng dữ liệu), gọi từ b4_tong_hop.py.
 
 4.3a Kịch bản gộp trạm theo NQ 1251: xét mọi cách giữ lại 1 trạm mỗi nhóm gộp (384 tổ hợp), so độ phủ 1/2/3 km và ngưỡng chính.

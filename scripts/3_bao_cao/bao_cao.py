@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """3 – BÁO CÁO (giai đoạn 6 của vòng đời: trực quan hoá và diễn giải): hình, bản đồ, từ điển dữ liệu, kiểm tra sổ kết quả, số liệu chốt.
 
 KHÔNG tính số mới: chỉ ĐỌC các bảng mà pipeline Spark 5 bước (2_spark_5_buoc/chay_spark.py) đã ghi trong outputs/tables/.

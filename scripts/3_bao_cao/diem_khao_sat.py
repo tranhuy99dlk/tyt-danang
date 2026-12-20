@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ĐIỂM KHẢO SÁT THỰC ĐỊA – gợi ý nơi tới khảo sát, nhận toạ độ thực địa người dùng nhập, rồi tính lại độ phủ.
 
 VÒNG LÀM VIỆC

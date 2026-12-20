@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BƯỚC 1 · ĐỌC (Ingest / Read) – khung 5 bước của pipeline Spark.
 
 Đọc mọi bảng của tầng Bronze (lần nạp mới nhất của từng nguồn) với LƯỢC ĐỒ (schema) KHAI BÁO TƯỜNG MINH:

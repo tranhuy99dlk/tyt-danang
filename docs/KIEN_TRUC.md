@@ -388,6 +388,8 @@ Thử lại ngày 19/12/2026 với code đọc ngưỡng từ `tham_so.toml` (ng
 khi chạy HDFS và 7.338 MiB khi chạy YARN. Trong 4 lần chạy YARN có 1 lần Spark bị kernel giết vì máy ảo hết RAM (`logs/kiem_chung_cum_docker_20261219.log`). Trước khi đọc Bronze trên HDFS, Spark so file trạm và file CSKCB với bản trên máy; khác nhau thì dừng
 và nhắc chạy task Docker 2.
 
+Chạy lại ngày 20/12/2026 với code cuối (ngưỡng 3 km): HDFS 81 giây, YARN 195 giây, 47/47 `ĐẠT`, ứng dụng `FINISHED` / `SUCCEEDED`; KPI, khuyến nghị và phương án gộp trạm trùng bản chạy trên máy, dự báo 2030 (ETS) lệch tối đa 289 người (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 8).
+
 ## 9. Truy vết và chất lượng
 
 | Cần biết                                                    | Xem ở                                                                                                                                                |
