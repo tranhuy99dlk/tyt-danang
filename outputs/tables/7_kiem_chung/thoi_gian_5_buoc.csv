@@ -1,6 +1,6 @@
 ﻿buoc,ten_buoc,viec_chinh,thoi_gian_giay,so_bang_csv_vao_hang_cho,so_bang_gold_vao_hang_cho,so_bang_parquet_da_ghi,so_job_spark,ty_le_thoi_gian_pct
-1,Doc,doc Bronze voi schema tuong minh,4.7,1,0,0,34,9.0
-2,Kiem tra & lam sach,"Null, kieu, mien gia tri, trung; quarantine / excluded",16.6,4,0,2,98,31.9
-3,Bien doi,"chuan hoa, noi da nguon, cot nghiep vu -> Silver",9.8,4,0,9,105,18.8
-4,Tong hop,"KPI groupBy/cua so, vung lom, khuyen nghi, du bao, doi soat",13.2,31,15,0,144,25.3
-5,Ghi,"Gold Parquet phan vung, bang CSV, kiem tra ghi",7.8,0,0,15,63,15.0
+1,Doc,doc Bronze voi schema tuong minh,3.8,1,0,0,34,8.8
+2,Kiem tra & lam sach,"Null, kieu, mien gia tri, trung; quarantine / excluded",13.6,4,0,2,98,31.6
+3,Bien doi,"chuan hoa, noi da nguon, cot nghiep vu -> Silver",8.4,4,0,9,105,19.5
+4,Tong hop,"KPI groupBy/cua so, vung lom, khuyen nghi, du bao, doi soat",11.0,31,15,0,144,25.6
+5,Ghi,"Gold Parquet phan vung, bang CSV, kiem tra ghi",6.2,0,0,15,63,14.4

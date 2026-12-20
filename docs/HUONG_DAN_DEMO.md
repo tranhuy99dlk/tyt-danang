@@ -4,10 +4,11 @@ Kịch bản từng bước để trình bày đồ án MIS5007 như một **s�
 Mỗi bước của kịch bản có bốn phần: **Thao tác** (bấm gì, mở file nào), **Nói** (câu mẫu), **Người xem thấy**, **Vì sao**.
 
 **Số liệu dùng trong tài liệu này:**
-- Mọi con số là của **cấu hình mặc định** (ngưỡng 3 km, 56 trạm) và dẫn về file trong `outputs/tables/`. Lần chạy gần nhất: 19/12/2026
-  (`logs/spark_5_buoc_20261219T062544Z.log`).
+- Mọi con số là của **cấu hình mặc định** (ngưỡng 3 km, 56 trạm) và dẫn về file trong `outputs/tables/`. Lần chạy gần nhất: 20/12/2026 lúc 08:01
+  (`logs/spark_5_buoc_20261220T010156Z.log`, giờ UTC trong tên file): `SẴN SÀNG DEMO`, 48/48 đối soát, 64/64 file đúng SHA-256.
 - Đợt tối ưu code ngày 14/12 và phần nhập ngưỡng, trạm, khảo sát ngày 19/12/2026 không làm đổi số khi giữ cấu hình mặc định
-  (`logs/kiem_chung_toi_uu_code_20261214.log`, `logs/kiem_chung_tham_so_khao_sat_20261219.log`).
+  (`logs/kiem_chung_toi_uu_code_20261214.log`, `logs/kiem_chung_tham_so_khao_sat_20261219.log`). Phần mục tiêu % dân, tổng số trạm, gộp trạm
+  và đợt soát code ngày 20/12/2026 cũng vậy (`logs/kiem_chung_muc_tieu_gop_tram_20261220.log` mục 2 và 13).
 - Nếu đã đổi dữ liệu, ngưỡng hoặc số trạm rồi chạy lại, **đọc số mới từ file**, không đọc số trong tài liệu này.
   Task **4 – Tóm tắt kết quả** in sẵn các số chính, mỗi số kèm tên file nguồn.
 
@@ -104,6 +105,8 @@ Dùng khi giới thiệu cho người không cần xem kỹ thuật. Mỗi dòng
   10. `outputs/figures/h1_ban_do_khoang_cach.png`
   11. `outputs/figures/h9_truoc_sau_de_xuat.png`
   12. `outputs/tables/7_kiem_chung/doi_soat_spark.csv`
+  13. `outputs/tables/5_khuyen_nghi/phuong_an_gop_tram.csv`
+  14. `tham_so.toml` (chỉ khi làm phần "Đổi tham số ngay trước khán giả")
 - [ ] Mở sẵn một Terminal trong VS Code (`Ctrl` + `` ` ``) và kéo khung Terminal cao khoảng 1/3 màn hình.
 
 ### 1 phút trước
@@ -224,7 +227,7 @@ Kịch bản đi theo 7 giai đoạn của vòng đời phân tích dữ liệu 
 | | |
 |---|---|
 | **Thao tác** | Bấm **Cmd + Shift + B**. Trong khi chạy (khoảng một phút), chỉ vào Terminal. Chạy xong, cuộn Terminal tới khối `TÓM TẮT KẾT QUẢ` |
-| **Nói** | "Một phím chạy cả bốn phần: thu thập → Spark 5 bước → báo cáo → tự kiểm tra. Đây là `BUOC 1 - Doc`, `BUOC 2 - Kiem tra & lam sach` … `BUOC 5 - Ghi`. Dòng `pop_100m_raw` ghi `tho 3006720` và `sach 408264`: 3 triệu dòng thô chỉ còn khoảng 408 nghìn dòng có dân trong phạm vi. Cuối cùng máy tự đọc lại kết quả và in một màn hình tóm tắt: 48/48 phép đối soát đạt, 60/60 file đúng mã SHA-256, kết luận **SẴN SÀNG DEMO**. Không ai phải mở từng file để kiểm tay." |
+| **Nói** | "Một phím chạy cả bốn phần: thu thập → Spark 5 bước → báo cáo → tự kiểm tra. Đây là `BUOC 1 - Doc`, `BUOC 2 - Kiem tra & lam sach` … `BUOC 5 - Ghi`. Dòng `pop_100m_raw` ghi `tho 3006720` và `sach 408264`: 3 triệu dòng thô chỉ còn khoảng 408 nghìn dòng có dân trong phạm vi. Cuối cùng máy tự đọc lại kết quả và in một màn hình tóm tắt: 48/48 phép đối soát đạt, 64/64 file đúng mã SHA-256, kết luận **SẴN SÀNG DEMO**. Không ai phải mở từng file để kiểm tay." |
 | **Người xem thấy** | 5 khối `BUOC`; dòng `Doi chieu NQ 1251 … KHOP`; dòng `Doi soat: 48 phep, 0 LECH.`; khối `TÓM TẮT KẾT QUẢ` gồm 4 phần (mục 1) |
 | **Vì sao** | Chứng minh pipeline lặp lại được và tự kiểm tra: không chạy tay từng bước, không kiểm tay từng file |
 
@@ -250,15 +253,17 @@ Kịch bản đi theo 7 giai đoạn của vòng đời phân tích dữ liệu 
 
 | | |
 |---|---|
-| **Thao tác** | Tab `kpi_tong_hop_spark.csv` → tab `h1_ban_do_khoang_cach.png` → mở `outputs/figures/h3_ty_le_3km_theo_xa.png` → tab `h9_truoc_sau_de_xuat.png` → mở `outputs/tables/5_khuyen_nghi/ung_vien_gop_tram.csv` và `5_khuyen_nghi/scenario_nq1251.csv` |
+| **Thao tác** | Tab `kpi_tong_hop_spark.csv` → tab `h1_ban_do_khoang_cach.png` → mở `outputs/figures/h3_ty_le_3km_theo_xa.png` → tab `h9_truoc_sau_de_xuat.png` → mở `outputs/tables/5_khuyen_nghi/ung_vien_gop_tram.csv` và `5_khuyen_nghi/scenario_nq1251.csv` → tab `phuong_an_gop_tram.csv` (cột `ket_luan`, `ly_do`) |
 | **Nói – mô tả** | "98,69% dân trong 3 km chim bay, 96,10% theo đường đi, 99,71% tới trạm trong 15 phút xe máy. Khoảng cách trung vị 611 m, nhưng 5% dân xa hơn 1.984 m." |
 | **Nói – chẩn đoán** | "Phường đạt 99,71%, xã miền núi chỉ 47,87%. Thấp nhất là Hòa Ninh 42,19% (theo đường đi 34,90%). 91 trong 98 cụm dân cách trạm hơn 5 km mang cả yếu tố địa hình và dân cư phân tán." |
 | **Nói – khuyến nghị** | "Thêm 5 trạm đúng chỗ: tỷ lệ 3 km từ 98,69% lên 99,53%, số dân cách trạm hơn 5 km từ 2.624 xuống 1.693. Theo quy tắc của nhóm, 17 trạm vào danh sách rà soát; 14 trong số đó NQ 1251 đã gộp, còn 3 trạm chưa gộp – đây là danh sách **rà soát**, không phải đề nghị đóng. Gộp 56 → 47 trạm không làm giảm tỷ lệ 3 km, nhưng khoảng cách trung vị tăng từ 611 m lên 647–699 m tuỳ chọn giữ trạm nào." |
+| **Nói – gộp trạm theo quy tắc (A22)** | "Máy xét lần lượt 17 ứng viên, chỉ cho gộp khi đạt cả ba điều kiện: không đẩy ai ra ngoài 3 km, trạm nhận cách không quá 2 km, trạm nhận không đông quá trạm đông nhất hiện nay. Kết quả: 12/17 trạm nên gộp, cả 12 đều ở xã NQ 1251 cũng gộp; còn 44 trạm, tỷ lệ 3 km vẫn 98,69%, khoảng cách trung vị tăng từ 611 m lên 728 m. Đây vẫn là danh sách **rà soát**: máy chỉ xét khoảng cách và số dân, chưa xét nhân lực, năng lực trạm." |
 | **Người xem thấy** | Bản đồ khoảng cách; biểu đồ tỷ lệ theo xã; bản đồ trước / sau khi thêm trạm; danh sách 17 trạm có cột `trang_thai_nq1251` |
 | **Vì sao** | Trả lời trực tiếp câu hỏi quản lý, đủ ba loại phân tích: mô tả, chẩn đoán, khuyến nghị |
 
 Nguồn số: `3_mo_ta_kpi/kpi_tong_hop_spark.csv`, `3_mo_ta_kpi/kpi_theo_xa_spark.csv`, `4_chan_doan/white_zones.csv`,
-`5_khuyen_nghi/greedy_before_after.csv`, `5_khuyen_nghi/ung_vien_gop_tram.csv`, `5_khuyen_nghi/scenario_nq1251.csv`.
+`5_khuyen_nghi/greedy_before_after.csv`, `5_khuyen_nghi/ung_vien_gop_tram.csv`, `5_khuyen_nghi/scenario_nq1251.csv`,
+`5_khuyen_nghi/phuong_an_gop_tram.csv`, `5_khuyen_nghi/so_sanh_gop_tram_nq1251.csv`.
 
 ### Bước 7 · Dự báo 2030 (phút 15–16) – Giai đoạn 5
 
